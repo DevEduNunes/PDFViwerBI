@@ -4,13 +4,21 @@
       "displayName": "PDF em base64",
       "name": "pdf",
       "kind": "Grouping"
+    },
+    {
+      "displayName": "Nome do arquivo (opcional)",
+      "name": "nome",
+      "kind": "Grouping"
     }
   ],
   "dataViewMappings": [
     {
       "categorical": {
         "categories": {
-          "for": { "in": "pdf" },
+          "select": [
+            { "bind": { "to": "pdf" } },
+            { "bind": { "to": "nome" } }
+          ],
           "dataReductionAlgorithm": { "top": { "count": 1 } }
         }
       }
@@ -38,7 +46,25 @@
           "type": { "fill": { "solid": { "color": true } } }
         }
       }
+    },
+    "cabecalho": {
+      "displayName": "Cabeçalho",
+      "properties": {
+        "mostrar": {
+          "displayName": "Mostrar cabeçalho",
+          "type": { "bool": true }
+        },
+        "botaoExportar": {
+          "displayName": "Mostrar botão de exportar",
+          "type": { "bool": true }
+        }
+      }
     }
   },
-  "privileges": []
+  "privileges": [
+    {
+      "name": "ExportContent",
+      "essential": false
+    }
+  ]
 }

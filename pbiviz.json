@@ -4,7 +4,7 @@
     "displayName": "Visualizador de PDF",
     "guid": "PdfViewerContratos1A2B3C",
     "visualClassName": "Visual",
-    "version": "1.0.0.0",
+    "version": "1.1.0.0",
     "description": "Mostra o PDF de um contrato dentro do Power BI",
     "supportUrl": "https://github.com/DevEduNunes/PDFViwerBI/issues",
     "gitHubUrl": "https://github.com/DevEduNunes/PDFViwerBI"

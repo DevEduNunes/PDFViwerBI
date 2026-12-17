@@ -15,12 +15,16 @@ interface VisualSettings {
     zoom: number;
     espacamento: number;
     corFundo: string;
+    mostrarCabecalho: boolean;
+    botaoExportar: boolean;
 }
 
 const DEFAULT_SETTINGS: VisualSettings = {
     zoom: 100,
     espacamento: 8,
     corFundo: "#525659",
+    mostrarCabecalho: true,
+    botaoExportar: true,
 };
 
 /** Converte base64 (com ou sem prefixo data:) em bytes. */
@@ -36,10 +40,15 @@ function base64ToBytes(input: string): Uint8Array {
 
 export class Visual implements IVisual {
     private root: HTMLElement;
+    private header: HTMLDivElement;
+    private titleEl: HTMLSpanElement;
+    private exportBtn: HTMLButtonElement;
     private status: HTMLDivElement;
     private pages: HTMLDivElement;
     private currentRender: number = 0;
     private settings: VisualSettings = { ...DEFAULT_SETTINGS };
+    private currentBytes: Uint8Array | null = null;
+    private currentName: string = "contrato.pdf";
 
     constructor(options?: VisualConstructorOptions) {
         // O plugin gerado pode chamar o construtor sem opções (apenas tipagem); o Power BI sempre as envia.
@@ -49,11 +58,23 @@ export class Visual implements IVisual {
         this.root = options.element;
         this.root.classList.add("pdf-root");
 
+        this.header = document.createElement("div");
+        this.header.className = "pdf-header";
+        this.titleEl = document.createElement("span");
+        this.titleEl.className = "pdf-title";
+        this.exportBtn = document.createElement("button");
+        this.exportBtn.className = "pdf-export";
+        this.exportBtn.textContent = "Exportar PDF";
+        this.exportBtn.addEventListener("click", () => this.exportPdf());
+        this.header.appendChild(this.titleEl);
+        this.header.appendChild(this.exportBtn);
+
         this.status = document.createElement("div");
         this.status.className = "pdf-status";
         this.pages = document.createElement("div");
         this.pages.className = "pdf-pages";
 
+        this.root.appendChild(this.header);
         this.root.appendChild(this.status);
         this.root.appendChild(this.pages);
     }
@@ -62,11 +83,20 @@ export class Visual implements IVisual {
         const dataView = options.dataViews?.[0];
         this.settings = this.readSettings(dataView?.metadata?.objects);
         this.root.style.backgroundColor = this.settings.corFundo;
+        this.header.style.display = this.settings.mostrarCabecalho ? "flex" : "none";
+        this.exportBtn.style.display = this.settings.botaoExportar ? "inline-block" : "none";
 
-        const categories = dataView?.categorical?.categories?.[0];
-        const value = categories?.values?.[0];
+        const categories = dataView?.categorical?.categories ?? [];
+        const pdfCategory = categories.find(c => c.source.roles && c.source.roles["pdf"]);
+        const nameCategory = categories.find(c => c.source.roles && c.source.roles["nome"]);
+        const value = pdfCategory?.values?.[0];
+        const name = nameCategory?.values?.[0];
+
+        this.titleEl.textContent = name !== null && name !== undefined && name !== "" ? String(name) : "";
+        this.currentName = this.titleEl.textContent || "contrato.pdf";
 
         if (value === null || value === undefined || value === "") {
+            this.currentBytes = null;
             this.showMessage("Selecione um contrato para visualizar o PDF.");
             return;
         }
@@ -92,6 +122,15 @@ export class Visual implements IVisual {
                     corFundo: { solid: { color: this.settings.corFundo } },
                 },
             });
+        } else if (options.objectName === "cabecalho") {
+            instances.push({
+                objectName: "cabecalho",
+                selector: null,
+                properties: {
+                    mostrar: this.settings.mostrarCabecalho,
+                    botaoExportar: this.settings.botaoExportar,
+                },
+            });
         }
 
         return instances;
@@ -106,6 +145,8 @@ export class Visual implements IVisual {
             zoom: zoom > 0 ? zoom : DEFAULT_SETTINGS.zoom,
             espacamento: espacamento >= 0 ? espacamento : DEFAULT_SETTINGS.espacamento,
             corFundo: fill?.solid?.color ?? DEFAULT_SETTINGS.corFundo,
+            mostrarCabecalho: objects?.cabecalho?.mostrar !== undefined ? Boolean(objects.cabecalho.mostrar) : DEFAULT_SETTINGS.mostrarCabecalho,
+            botaoExportar: objects?.cabecalho?.botaoExportar !== undefined ? Boolean(objects.cabecalho.botaoExportar) : DEFAULT_SETTINGS.botaoExportar,
         };
     }
 
@@ -115,13 +156,30 @@ export class Visual implements IVisual {
         this.pages.textContent = "";
     }
 
+    private exportPdf(): void {
+        if (!this.currentBytes) {
+            return;
+        }
+        const blob = new Blob([this.currentBytes], { type: "application/pdf" });
+        const url = URL.createObjectURL(blob);
+        const link = document.createElement("a");
+        link.href = url;
+        link.download = this.currentName.toLowerCase().endsWith(".pdf") ? this.currentName : `${this.currentName}.pdf`;
+        document.body.appendChild(link);
+        link.click();
+        link.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+    }
+
     private async renderPdf(base64: string, width: number): Promise<void> {
         const renderId = ++this.currentRender;
         this.status.textContent = "Carregando PDF...";
         this.pages.textContent = "";
 
         try {
-            const pdf = await pdfjsLib.getDocument({ data: base64ToBytes(base64) }).promise;
+            const bytes = base64ToBytes(base64);
+            this.currentBytes = bytes;
+            const pdf = await pdfjsLib.getDocument({ data: bytes }).promise;
             if (renderId !== this.currentRender) {
                 return;
             }
