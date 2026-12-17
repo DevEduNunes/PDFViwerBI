@@ -1,0 +1,25 @@
+{
+  "visual": {
+    "name": "PdfViewer",
+    "displayName": "Visualizador de PDF",
+    "guid": "PdfViewerContratos1A2B3C",
+    "visualClassName": "Visual",
+    "version": "1.0.0.0",
+    "description": "Mostra o PDF de um contrato dentro do Power BI",
+    "supportUrl": "",
+    "gitHubUrl": ""
+  },
+  "apiVersion": "5.11.0",
+  "author": {
+    "name": "",
+    "email": ""
+  },
+  "assets": {
+    "icon": "assets/icon.png"
+  },
+  "externalJS": [],
+  "style": "style/visual.less",
+  "capabilities": "capabilities.json",
+  "dependencies": {},
+  "stringResources": []
+}

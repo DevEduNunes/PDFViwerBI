@@ -1,0 +1,22 @@
+{
+  "name": "pdf-viewer-visual",
+  "version": "1.0.0",
+  "description": "Visual personalizado do Power BI para mostrar o PDF de um contrato",
+  "license": "MIT",
+  "private": true,
+  "scripts": {
+    "start": "pbiviz start",
+    "package": "pbiviz package"
+  },
+  "dependencies": {
+    "pdfjs-dist": "^4.10.38",
+    "powerbi-visuals-api": "~5.11.0"
+  },
+  "devDependencies": {
+    "powerbi-visuals-tools": "^7.2.1",
+    "typescript": "~5.9.3"
+  },
+  "overrides": {
+    "typescript": "$typescript"
+  }
+}

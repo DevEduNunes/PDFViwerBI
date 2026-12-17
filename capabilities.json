@@ -1,0 +1,23 @@
+{
+  "dataRoles": [
+    {
+      "displayName": "PDF em base64",
+      "name": "pdf",
+      "kind": "Grouping"
+    }
+  ],
+  "dataViewMappings": [
+    {
+      "categorical": {
+        "categories": {
+          "for": { "in": "pdf" },
+          "dataReductionAlgorithm": { "top": { "count": 1 } }
+        }
+      }
+    }
+  ],
+  "supports": {
+    "events": {},
+    "background": { "value": false }
+  }
+}
