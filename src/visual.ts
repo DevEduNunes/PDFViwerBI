@@ -164,44 +164,44 @@ export class Visual implements IVisual {
         this.header.style.display = this.settings.mostrarCabecalho ? "flex" : "none";
         this.exportBtn.style.display = this.settings.botaoExportar ? "inline-block" : "none";
 
-        const categories = dataView?.categorical?.categories ?? [];
-        const byRole = (role: string) => categories.find(c => c.source.roles && c.source.roles[role]);
-        const pdfCategory = byRole("pdf");
-        const nameCategory = byRole("nome");
-        const ordemCategory = byRole("ordem");
+        // Modo tabela: entrega todas as linhas (uma por pedaço), sem agrupar nem remover duplicadas.
+        const table = dataView?.table;
+        const indexOfRole = (role: string): number =>
+            table ? table.columns.findIndex(c => !!c.roles && !!c.roles[role]) : -1;
+        const iPdf = indexOfRole("pdf");
+        const iNome = indexOfRole("nome");
+        const iOrdem = indexOfRole("ordem");
+        const iTotal = indexOfRole("total");
+        const rows = table?.rows ?? [];
 
-        if (!pdfCategory || pdfCategory.values.length === 0) {
+        if (!table || iPdf < 0 || rows.length === 0) {
             this.currentBytes = null;
             this.titleEl.textContent = "";
             this.showMessage("Selecione um contrato para visualizar o PDF.");
             return;
         }
 
-        // Cada linha é um pedaço do base64. Pegamos o primeiro arquivo e juntamos os pedaços dele na ordem.
-        const firstName = nameCategory ? String(nameCategory.values[0] ?? "") : "";
-        const pieces: { ordem: number; trecho: string }[] = [];
-        for (let i = 0; i < pdfCategory.values.length; i++) {
-            const nome = nameCategory ? String(nameCategory.values[i] ?? "") : "";
-            if (nome !== firstName) {
-                continue;
-            }
-            pieces.push({
-                ordem: ordemCategory ? Number(ordemCategory.values[i] ?? i) : i,
-                trecho: String(pdfCategory.values[i] ?? ""),
-            });
-        }
-        pieces.sort((a, b) => a.ordem - b.ordem);
-        const base64 = pieces.map(p => p.trecho).join("");
+        // Usa o contrato da primeira linha e junta somente os pedaços dele, na ordem.
+        const firstName = iNome >= 0 ? String(rows[0].values[iNome] ?? "") : "";
+        const contratoRows = rows.filter(r => iNome < 0 || String(r.values[iNome] ?? "") === firstName);
+        const pieces = contratoRows
+            .map((r, i) => ({
+                ordem: iOrdem >= 0 ? Number(r.values[iOrdem]) : i + 1,
+                trecho: String(r.values[iPdf] ?? ""),
+            }))
+            .sort((a, b) => a.ordem - b.ordem);
+        const esperado = iTotal >= 0 ? Number(contratoRows[0].values[iTotal]) : pieces.length;
 
         this.titleEl.textContent = firstName;
         this.currentName = firstName || "contrato.pdf";
 
-        if (base64 === "") {
+        if (pieces.length !== esperado) {
             this.currentBytes = null;
-            this.showMessage("Selecione um contrato para visualizar o PDF.");
+            this.showMessage(`Faltam pedaços deste PDF: recebidos ${pieces.length} de ${esperado}. Verifique a consulta.`);
             return;
         }
 
+        const base64 = pieces.map(p => p.trecho).join("");
         this.renderPdf(base64, options.viewport.width);
     }
 

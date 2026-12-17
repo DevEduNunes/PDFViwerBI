@@ -14,18 +14,24 @@
       "displayName": "Ordem do pedaço",
       "name": "ordem",
       "kind": "Grouping"
+    },
+    {
+      "displayName": "Total de pedaços",
+      "name": "total",
+      "kind": "Grouping"
     }
   ],
   "dataViewMappings": [
     {
-      "categorical": {
-        "categories": {
+      "table": {
+        "rows": {
           "select": [
-            { "bind": { "to": "pdf" } },
-            { "bind": { "to": "nome" } },
-            { "bind": { "to": "ordem" } }
+            { "for": { "in": "pdf" } },
+            { "for": { "in": "nome" } },
+            { "for": { "in": "ordem" } },
+            { "for": { "in": "total" } }
           ],
-          "dataReductionAlgorithm": { "window": { "count": 30000 } }
+          "dataReductionAlgorithm": { "top": { "count": 30000 } }
         }
       }
     }
