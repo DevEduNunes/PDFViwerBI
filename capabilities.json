@@ -1,13 +1,18 @@
 {
   "dataRoles": [
     {
-      "displayName": "PDF em base64",
+      "displayName": "Pedaço do PDF (base64)",
       "name": "pdf",
       "kind": "Grouping"
     },
     {
       "displayName": "Nome do arquivo (opcional)",
       "name": "nome",
+      "kind": "Grouping"
+    },
+    {
+      "displayName": "Ordem do pedaço",
+      "name": "ordem",
       "kind": "Grouping"
     }
   ],
@@ -17,9 +22,10 @@
         "categories": {
           "select": [
             { "bind": { "to": "pdf" } },
-            { "bind": { "to": "nome" } }
+            { "bind": { "to": "nome" } },
+            { "bind": { "to": "ordem" } }
           ],
-          "dataReductionAlgorithm": { "top": { "count": 1 } }
+          "dataReductionAlgorithm": { "window": { "count": 30000 } }
         }
       }
     }

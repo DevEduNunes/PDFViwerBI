@@ -115,21 +115,44 @@ export class Visual implements IVisual {
         this.exportBtn.style.display = this.settings.botaoExportar ? "inline-block" : "none";
 
         const categories = dataView?.categorical?.categories ?? [];
-        const pdfCategory = categories.find(c => c.source.roles && c.source.roles["pdf"]);
-        const nameCategory = categories.find(c => c.source.roles && c.source.roles["nome"]);
-        const value = pdfCategory?.values?.[0];
-        const name = nameCategory?.values?.[0];
+        const byRole = (role: string) => categories.find(c => c.source.roles && c.source.roles[role]);
+        const pdfCategory = byRole("pdf");
+        const nameCategory = byRole("nome");
+        const ordemCategory = byRole("ordem");
 
-        this.titleEl.textContent = name !== null && name !== undefined && name !== "" ? String(name) : "";
-        this.currentName = this.titleEl.textContent || "contrato.pdf";
+        if (!pdfCategory || pdfCategory.values.length === 0) {
+            this.currentBytes = null;
+            this.titleEl.textContent = "";
+            this.showMessage("Selecione um contrato para visualizar o PDF.");
+            return;
+        }
 
-        if (value === null || value === undefined || value === "") {
+        // Cada linha é um pedaço do base64. Pegamos o primeiro arquivo e juntamos os pedaços dele na ordem.
+        const firstName = nameCategory ? String(nameCategory.values[0] ?? "") : "";
+        const pieces: { ordem: number; trecho: string }[] = [];
+        for (let i = 0; i < pdfCategory.values.length; i++) {
+            const nome = nameCategory ? String(nameCategory.values[i] ?? "") : "";
+            if (nome !== firstName) {
+                continue;
+            }
+            pieces.push({
+                ordem: ordemCategory ? Number(ordemCategory.values[i] ?? i) : i,
+                trecho: String(pdfCategory.values[i] ?? ""),
+            });
+        }
+        pieces.sort((a, b) => a.ordem - b.ordem);
+        const base64 = pieces.map(p => p.trecho).join("");
+
+        this.titleEl.textContent = firstName;
+        this.currentName = firstName || "contrato.pdf";
+
+        if (base64 === "") {
             this.currentBytes = null;
             this.showMessage("Selecione um contrato para visualizar o PDF.");
             return;
         }
 
-        this.renderPdf(String(value), options.viewport.width);
+        this.renderPdf(base64, options.viewport.width);
     }
 
     public enumerateObjectInstances(options: EnumerateVisualObjectInstancesOptions): VisualObjectInstanceEnumeration {
