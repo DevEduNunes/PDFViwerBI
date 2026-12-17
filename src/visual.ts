@@ -57,6 +57,11 @@ export class Visual implements IVisual {
     private settings: VisualSettings = { ...DEFAULT_SETTINGS };
     private currentBytes: Uint8Array | null = null;
     private currentName: string = "contrato.pdf";
+    private hideNavTimer: number | undefined;
+    private zoomGroup: HTMLDivElement;
+    private zoomLabel: HTMLSpanElement;
+    private zoomAtual: number = 100; // zoom ajustado pelo usuário na barra
+    private zoomDoFormato: number = 100; // último valor vindo da formatação
 
     constructor(options?: VisualConstructorOptions) {
         // O plugin gerado pode chamar o construtor sem opções (apenas tipagem); o Power BI sempre as envia.
@@ -70,11 +75,36 @@ export class Visual implements IVisual {
         this.header.className = "pdf-header";
         this.titleEl = document.createElement("span");
         this.titleEl.className = "pdf-title";
+        this.zoomGroup = document.createElement("div");
+        this.zoomGroup.className = "pdf-zoom";
+        const zoomOut = document.createElement("button");
+        zoomOut.className = "pdf-zoom-btn";
+        zoomOut.textContent = "−";
+        zoomOut.title = "Diminuir zoom";
+        zoomOut.addEventListener("click", () => this.changeZoom(-25));
+        this.zoomLabel = document.createElement("span");
+        this.zoomLabel.className = "pdf-zoom-label";
+        const zoomIn = document.createElement("button");
+        zoomIn.className = "pdf-zoom-btn";
+        zoomIn.textContent = "+";
+        zoomIn.title = "Aumentar zoom";
+        zoomIn.addEventListener("click", () => this.changeZoom(25));
+        const zoomFit = document.createElement("button");
+        zoomFit.className = "pdf-zoom-btn";
+        zoomFit.textContent = "Ajustar";
+        zoomFit.title = "Ajustar à largura";
+        zoomFit.addEventListener("click", () => this.setZoom(100));
+        this.zoomGroup.appendChild(zoomOut);
+        this.zoomGroup.appendChild(this.zoomLabel);
+        this.zoomGroup.appendChild(zoomIn);
+        this.zoomGroup.appendChild(zoomFit);
+
         this.exportBtn = document.createElement("button");
         this.exportBtn.className = "pdf-export";
         this.exportBtn.textContent = "Exportar PDF";
         this.exportBtn.addEventListener("click", () => this.exportPdf());
         this.header.appendChild(this.titleEl);
+        this.header.appendChild(this.zoomGroup);
         this.header.appendChild(this.exportBtn);
 
         this.nav = document.createElement("div");
@@ -100,16 +130,36 @@ export class Visual implements IVisual {
         this.pages.className = "pdf-pages";
 
         this.root.appendChild(this.header);
-        this.root.appendChild(this.nav);
         this.root.appendChild(this.status);
         this.root.appendChild(this.pages);
+        this.root.appendChild(this.nav);
 
-        this.root.addEventListener("scroll", () => this.updateCurrentPage());
+        // A rolagem fica só na área das páginas; cabeçalho e status não se movem.
+        this.pages.addEventListener("scroll", () => {
+            this.updateCurrentPage();
+            this.showNav();
+        });
+        this.root.addEventListener("mousemove", () => this.showNav());
+    }
+
+    /** Mostra a faixa de navegação e a esconde depois de um tempo sem interação. */
+    private showNav(): void {
+        this.nav.classList.add("visivel");
+        window.clearTimeout(this.hideNavTimer);
+        if (this.canvases.length > 1) {
+            this.hideNavTimer = window.setTimeout(() => this.nav.classList.remove("visivel"), 1500);
+        }
     }
 
     public update(options: VisualUpdateOptions): void {
         const dataView = options.dataViews?.[0];
         this.settings = this.readSettings(dataView?.metadata?.objects);
+        // Só troca o zoom da barra quando o valor da formatação for alterado.
+        if (this.settings.zoom !== this.zoomDoFormato) {
+            this.zoomDoFormato = this.settings.zoom;
+            this.zoomAtual = this.settings.zoom;
+        }
+        this.zoomLabel.textContent = `${this.zoomAtual}%`;
         this.root.style.backgroundColor = this.settings.corFundo;
         this.header.style.display = this.settings.mostrarCabecalho ? "flex" : "none";
         this.exportBtn.style.display = this.settings.botaoExportar ? "inline-block" : "none";
@@ -226,21 +276,35 @@ export class Visual implements IVisual {
         setTimeout(() => URL.revokeObjectURL(url), 1000);
     }
 
+    private changeZoom(delta: number): void {
+        this.setZoom(this.zoomAtual + delta);
+    }
+
+    private setZoom(valor: number): void {
+        this.zoomAtual = Math.min(300, Math.max(50, valor));
+        this.zoomLabel.textContent = `${this.zoomAtual}%`;
+        for (const canvas of this.canvases) {
+            canvas.style.width = `${this.zoomAtual}%`;
+        }
+        this.updateNav();
+    }
+
     private goToPage(page: number): void {
         if (page < 1 || page > this.canvases.length) {
             return;
         }
         const target = this.canvases[page - 1];
-        this.root.scrollTo({ top: target.offsetTop - this.pages.offsetTop, behavior: "smooth" });
+        this.pages.scrollTo({ top: target.offsetTop, behavior: "smooth" });
         this.currentPage = page;
         this.updateNav();
+        this.showNav();
     }
 
     private updateCurrentPage(): void {
         if (this.canvases.length === 0) {
             return;
         }
-        const top = this.root.scrollTop + this.pages.offsetTop;
+        const top = this.pages.scrollTop;
         let page = 1;
         for (let i = 0; i < this.canvases.length; i++) {
             if (this.canvases[i].offsetTop <= top + 1) {
@@ -276,8 +340,10 @@ export class Visual implements IVisual {
             }
 
             this.status.textContent = "";
-            const baseWidth = Math.max(200, width - 24);
-            const targetWidth = baseWidth * (this.settings.zoom / 100);
+            // Resolução de renderização acompanha a largura do quadro (e a tela); a exibição usa porcentagem.
+            const dpr = window.devicePixelRatio || 1;
+            const baseWidth = Math.max(200, width - 16);
+            const targetWidth = baseWidth * (this.settings.zoom / 100) * dpr;
             this.pages.style.padding = `${this.settings.espacamento}px 0`;
 
             for (let n = 1; n <= pdf.numPages; n++) {
@@ -293,7 +359,8 @@ export class Visual implements IVisual {
                 const canvas = document.createElement("canvas");
                 canvas.width = Math.floor(viewport.width);
                 canvas.height = Math.floor(viewport.height);
-                canvas.style.width = `${Math.floor(viewport.width)}px`;
+                canvas.style.width = `${this.zoomAtual}%`;
+                canvas.style.height = "auto";
                 canvas.style.margin = `${this.settings.espacamento}px auto`;
                 this.pages.appendChild(canvas);
                 this.canvases.push(canvas);
@@ -307,6 +374,7 @@ export class Visual implements IVisual {
             this.currentPage = 1;
             this.updateNav();
             this.nav.style.display = this.canvases.length > 1 ? "flex" : "none";
+            this.showNav();
         } catch (err) {
             if (renderId === this.currentRender) {
                 const detail = err instanceof Error ? err.message : String(err);
