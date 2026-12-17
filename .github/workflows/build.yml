@@ -29,7 +29,7 @@ jobs:
         run: npm run package
 
       - name: Name the file
-        run: mv "$(ls dist/*.pbiviz)" dist/PdfViewerContratos.pbiviz
+        run: mv "$(ls dist/*.pbiviz)" dist/PdfViewerByDevEduNunes.pbiviz
 
       - name: Upload .pbiviz
         uses: actions/upload-artifact@v4
