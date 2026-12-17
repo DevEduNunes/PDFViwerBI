@@ -53,13 +53,13 @@ export class Visual implements IVisual {
     private showMessage(text: string): void {
         this.currentRender++; // cancela renderizações anteriores
         this.status.textContent = text;
-        this.pages.innerHTML = "";
+        this.pages.textContent = "";
     }
 
     private async renderPdf(base64: string, width: number): Promise<void> {
         const renderId = ++this.currentRender;
         this.status.textContent = "Carregando PDF...";
-        this.pages.innerHTML = "";
+        this.pages.textContent = "";
 
         try {
             const pdf = await pdfjsLib.getDocument({ data: base64ToBytes(base64) }).promise;
