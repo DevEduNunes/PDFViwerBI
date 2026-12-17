@@ -6,7 +6,7 @@
   "private": true,
   "scripts": {
     "start": "pbiviz start",
-    "package": "pbiviz package"
+    "package": "pbiviz package --verbose"
   },
   "dependencies": {
     "pdfjs-dist": "^4.10.38",
