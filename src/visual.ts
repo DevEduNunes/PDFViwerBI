@@ -110,13 +110,13 @@ export class Visual implements IVisual {
         if (options.objectName === "zoom") {
             instances.push({
                 objectName: "zoom",
-                selector: null,
+                selector: null as unknown as powerbi.visuals.Selector,
                 properties: { escala: this.settings.zoom },
             });
         } else if (options.objectName === "paginas") {
             instances.push({
                 objectName: "paginas",
-                selector: null,
+                selector: null as unknown as powerbi.visuals.Selector,
                 properties: {
                     espacamento: this.settings.espacamento,
                     corFundo: { solid: { color: this.settings.corFundo } },
@@ -125,7 +125,7 @@ export class Visual implements IVisual {
         } else if (options.objectName === "cabecalho") {
             instances.push({
                 objectName: "cabecalho",
-                selector: null,
+                selector: null as unknown as powerbi.visuals.Selector,
                 properties: {
                     mostrar: this.settings.mostrarCabecalho,
                     botaoExportar: this.settings.botaoExportar,
@@ -160,7 +160,9 @@ export class Visual implements IVisual {
         if (!this.currentBytes) {
             return;
         }
-        const blob = new Blob([this.currentBytes], { type: "application/pdf" });
+        const buffer = new ArrayBuffer(this.currentBytes.byteLength);
+        new Uint8Array(buffer).set(this.currentBytes);
+        const blob = new Blob([buffer], { type: "application/pdf" });
         const url = URL.createObjectURL(blob);
         const link = document.createElement("a");
         link.href = url;
