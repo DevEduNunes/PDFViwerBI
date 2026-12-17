@@ -16,8 +16,5 @@
       }
     }
   ],
-  "supports": {
-    "events": {},
-    "background": { "value": false }
-  }
+  "privileges": []
 }
