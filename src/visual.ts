@@ -25,7 +25,11 @@ export class Visual implements IVisual {
     private pages: HTMLDivElement;
     private currentRender: number = 0;
 
-    constructor(options: VisualConstructorOptions) {
+    constructor(options?: VisualConstructorOptions) {
+        // O plugin gerado pode chamar o construtor sem opções (apenas tipagem); o Power BI sempre as envia.
+        if (!options) {
+            throw new Error("Visualizador de PDF: opções do construtor ausentes");
+        }
         this.root = options.element;
         this.root.classList.add("pdf-root");
 
