@@ -6,8 +6,8 @@
     "visualClassName": "Visual",
     "version": "1.0.0.0",
     "description": "Mostra o PDF de um contrato dentro do Power BI",
-    "supportUrl": "",
-    "gitHubUrl": ""
+    "supportUrl": "https://github.com/DevEduNunes/PDFViwerBI/issues",
+    "gitHubUrl": "https://github.com/DevEduNunes/PDFViwerBI"
   },
   "apiVersion": "5.11.0",
   "author": {
