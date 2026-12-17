@@ -7,6 +7,21 @@ import "../style/visual.less";
 import IVisual = powerbi.extensibility.visual.IVisual;
 import VisualConstructorOptions = powerbi.extensibility.visual.VisualConstructorOptions;
 import VisualUpdateOptions = powerbi.extensibility.visual.VisualUpdateOptions;
+import VisualObjectInstance = powerbi.VisualObjectInstance;
+import VisualObjectInstanceEnumeration = powerbi.VisualObjectInstanceEnumeration;
+import EnumerateVisualObjectInstancesOptions = powerbi.EnumerateVisualObjectInstancesOptions;
+
+interface VisualSettings {
+    zoom: number;
+    espacamento: number;
+    corFundo: string;
+}
+
+const DEFAULT_SETTINGS: VisualSettings = {
+    zoom: 100,
+    espacamento: 8,
+    corFundo: "#525659",
+};
 
 /** Converte base64 (com ou sem prefixo data:) em bytes. */
 function base64ToBytes(input: string): Uint8Array {
@@ -24,6 +39,7 @@ export class Visual implements IVisual {
     private status: HTMLDivElement;
     private pages: HTMLDivElement;
     private currentRender: number = 0;
+    private settings: VisualSettings = { ...DEFAULT_SETTINGS };
 
     constructor(options?: VisualConstructorOptions) {
         // O plugin gerado pode chamar o construtor sem opções (apenas tipagem); o Power BI sempre as envia.
@@ -43,7 +59,11 @@ export class Visual implements IVisual {
     }
 
     public update(options: VisualUpdateOptions): void {
-        const categories = options.dataViews?.[0]?.categorical?.categories?.[0];
+        const dataView = options.dataViews?.[0];
+        this.settings = this.readSettings(dataView?.metadata?.objects);
+        this.root.style.backgroundColor = this.settings.corFundo;
+
+        const categories = dataView?.categorical?.categories?.[0];
         const value = categories?.values?.[0];
 
         if (value === null || value === undefined || value === "") {
@@ -52,6 +72,41 @@ export class Visual implements IVisual {
         }
 
         this.renderPdf(String(value), options.viewport.width);
+    }
+
+    public enumerateObjectInstances(options: EnumerateVisualObjectInstancesOptions): VisualObjectInstanceEnumeration {
+        const instances: VisualObjectInstance[] = [];
+
+        if (options.objectName === "zoom") {
+            instances.push({
+                objectName: "zoom",
+                selector: null,
+                properties: { escala: this.settings.zoom },
+            });
+        } else if (options.objectName === "paginas") {
+            instances.push({
+                objectName: "paginas",
+                selector: null,
+                properties: {
+                    espacamento: this.settings.espacamento,
+                    corFundo: { solid: { color: this.settings.corFundo } },
+                },
+            });
+        }
+
+        return instances;
+    }
+
+    private readSettings(objects: powerbi.DataViewObjects | undefined): VisualSettings {
+        const zoom = Number(objects?.zoom?.escala ?? DEFAULT_SETTINGS.zoom);
+        const espacamento = Number(objects?.paginas?.espacamento ?? DEFAULT_SETTINGS.espacamento);
+        const fill = objects?.paginas?.corFundo as { solid?: { color?: string } } | undefined;
+
+        return {
+            zoom: zoom > 0 ? zoom : DEFAULT_SETTINGS.zoom,
+            espacamento: espacamento >= 0 ? espacamento : DEFAULT_SETTINGS.espacamento,
+            corFundo: fill?.solid?.color ?? DEFAULT_SETTINGS.corFundo,
+        };
     }
 
     private showMessage(text: string): void {
@@ -72,7 +127,9 @@ export class Visual implements IVisual {
             }
 
             this.status.textContent = `${pdf.numPages} página(s)`;
-            const targetWidth = Math.max(200, width - 24);
+            const baseWidth = Math.max(200, width - 24);
+            const targetWidth = baseWidth * (this.settings.zoom / 100);
+            this.pages.style.padding = `${this.settings.espacamento}px 0`;
 
             for (let n = 1; n <= pdf.numPages; n++) {
                 const page = await pdf.getPage(n);
@@ -88,6 +145,7 @@ export class Visual implements IVisual {
                 canvas.width = Math.floor(viewport.width);
                 canvas.height = Math.floor(viewport.height);
                 canvas.style.width = `${Math.floor(viewport.width)}px`;
+                canvas.style.margin = `${this.settings.espacamento}px auto`;
                 this.pages.appendChild(canvas);
 
                 const context = canvas.getContext("2d");

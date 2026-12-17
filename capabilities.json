@@ -16,5 +16,29 @@
       }
     }
   ],
+  "objects": {
+    "zoom": {
+      "displayName": "Zoom",
+      "properties": {
+        "escala": {
+          "displayName": "Escala (%)",
+          "type": { "numeric": true }
+        }
+      }
+    },
+    "paginas": {
+      "displayName": "Páginas",
+      "properties": {
+        "espacamento": {
+          "displayName": "Espaçamento entre páginas (px)",
+          "type": { "numeric": true }
+        },
+        "corFundo": {
+          "displayName": "Cor de fundo",
+          "type": { "fill": { "solid": { "color": true } } }
+        }
+      }
+    }
+  },
   "privileges": []
 }
