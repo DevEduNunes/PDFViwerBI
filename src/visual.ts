@@ -43,8 +43,14 @@ export class Visual implements IVisual {
     private header: HTMLDivElement;
     private titleEl: HTMLSpanElement;
     private exportBtn: HTMLButtonElement;
+    private nav: HTMLDivElement;
+    private prevBtn: HTMLButtonElement;
+    private nextBtn: HTMLButtonElement;
+    private navLabel: HTMLSpanElement;
     private status: HTMLDivElement;
     private pages: HTMLDivElement;
+    private canvases: HTMLCanvasElement[] = [];
+    private currentPage: number = 1;
     private currentRender: number = 0;
     private settings: VisualSettings = { ...DEFAULT_SETTINGS };
     private currentBytes: Uint8Array | null = null;
@@ -69,14 +75,34 @@ export class Visual implements IVisual {
         this.header.appendChild(this.titleEl);
         this.header.appendChild(this.exportBtn);
 
+        this.nav = document.createElement("div");
+        this.nav.className = "pdf-nav";
+        this.prevBtn = document.createElement("button");
+        this.prevBtn.className = "pdf-nav-btn";
+        this.prevBtn.textContent = "◀ Anterior";
+        this.prevBtn.addEventListener("click", () => this.goToPage(this.currentPage - 1));
+        this.navLabel = document.createElement("span");
+        this.navLabel.className = "pdf-nav-label";
+        this.nextBtn = document.createElement("button");
+        this.nextBtn.className = "pdf-nav-btn";
+        this.nextBtn.textContent = "Próxima ▶";
+        this.nextBtn.addEventListener("click", () => this.goToPage(this.currentPage + 1));
+        this.nav.appendChild(this.prevBtn);
+        this.nav.appendChild(this.navLabel);
+        this.nav.appendChild(this.nextBtn);
+        this.nav.style.display = "none";
+
         this.status = document.createElement("div");
         this.status.className = "pdf-status";
         this.pages = document.createElement("div");
         this.pages.className = "pdf-pages";
 
         this.root.appendChild(this.header);
+        this.root.appendChild(this.nav);
         this.root.appendChild(this.status);
         this.root.appendChild(this.pages);
+
+        this.root.addEventListener("scroll", () => this.updateCurrentPage());
     }
 
     public update(options: VisualUpdateOptions): void {
@@ -154,6 +180,8 @@ export class Visual implements IVisual {
         this.currentRender++; // cancela renderizações anteriores
         this.status.textContent = text;
         this.pages.textContent = "";
+        this.canvases = [];
+        this.nav.style.display = "none";
     }
 
     private exportPdf(): void {
@@ -173,10 +201,46 @@ export class Visual implements IVisual {
         setTimeout(() => URL.revokeObjectURL(url), 1000);
     }
 
+    private goToPage(page: number): void {
+        if (page < 1 || page > this.canvases.length) {
+            return;
+        }
+        const target = this.canvases[page - 1];
+        this.root.scrollTo({ top: target.offsetTop - this.pages.offsetTop, behavior: "smooth" });
+        this.currentPage = page;
+        this.updateNav();
+    }
+
+    private updateCurrentPage(): void {
+        if (this.canvases.length === 0) {
+            return;
+        }
+        const top = this.root.scrollTop + this.pages.offsetTop;
+        let page = 1;
+        for (let i = 0; i < this.canvases.length; i++) {
+            if (this.canvases[i].offsetTop <= top + 1) {
+                page = i + 1;
+            }
+        }
+        if (page !== this.currentPage) {
+            this.currentPage = page;
+            this.updateNav();
+        }
+    }
+
+    private updateNav(): void {
+        const total = this.canvases.length;
+        this.navLabel.textContent = `Página ${this.currentPage} de ${total}`;
+        this.prevBtn.disabled = this.currentPage <= 1;
+        this.nextBtn.disabled = this.currentPage >= total;
+    }
+
     private async renderPdf(base64: string, width: number): Promise<void> {
         const renderId = ++this.currentRender;
         this.status.textContent = "Carregando PDF...";
         this.pages.textContent = "";
+        this.canvases = [];
+        this.nav.style.display = "none";
 
         try {
             const bytes = base64ToBytes(base64);
@@ -186,7 +250,7 @@ export class Visual implements IVisual {
                 return;
             }
 
-            this.status.textContent = `${pdf.numPages} página(s)`;
+            this.status.textContent = "";
             const baseWidth = Math.max(200, width - 24);
             const targetWidth = baseWidth * (this.settings.zoom / 100);
             this.pages.style.padding = `${this.settings.espacamento}px 0`;
@@ -207,15 +271,21 @@ export class Visual implements IVisual {
                 canvas.style.width = `${Math.floor(viewport.width)}px`;
                 canvas.style.margin = `${this.settings.espacamento}px auto`;
                 this.pages.appendChild(canvas);
+                this.canvases.push(canvas);
 
                 const context = canvas.getContext("2d");
                 if (context) {
                     await page.render({ canvasContext: context, viewport }).promise;
                 }
             }
+
+            this.currentPage = 1;
+            this.updateNav();
+            this.nav.style.display = this.canvases.length > 1 ? "flex" : "none";
         } catch (err) {
             if (renderId === this.currentRender) {
-                this.status.textContent = "Não foi possível abrir o PDF deste contrato.";
+                const detail = err instanceof Error ? err.message : String(err);
+                this.status.textContent = `Não foi possível abrir o PDF deste contrato. Motivo: ${detail}`;
             }
             console.error("Erro ao renderizar PDF:", err);
         }
