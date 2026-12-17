@@ -19,7 +19,5 @@
   },
   "externalJS": [],
   "style": "style/visual.less",
-  "capabilities": "capabilities.json",
-  "dependencies": {},
-  "stringResources": []
+  "capabilities": "capabilities.json"
 }
