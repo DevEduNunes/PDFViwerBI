@@ -2,6 +2,8 @@
 
 import powerbi from "powerbi-visuals-api";
 import * as pdfjsLib from "pdfjs-dist";
+// Importa o worker junto com o pacote: o pdf.js usa este módulo quando não há workerSrc (o pbiviz não carrega arquivos externos).
+import "pdfjs-dist/build/pdf.worker.mjs";
 import "../style/visual.less";
 
 import IVisual = powerbi.extensibility.visual.IVisual;
