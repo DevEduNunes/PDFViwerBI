@@ -182,15 +182,22 @@ export class Visual implements IVisual {
         }
 
         // Usa o contrato da primeira linha e junta somente os pedaços dele, na ordem.
-        const firstName = iNome >= 0 ? String(rows[0].values[iNome] ?? "") : "";
-        const contratoRows = rows.filter(r => iNome < 0 || String(r.values[iNome] ?? "") === firstName);
+        // Dependendo da versão da API, `values` vem como lista ou como função que devolve a lista.
+        const valuesOf = (r: powerbi.DataViewTableRow): powerbi.PrimitiveValue[] => {
+            const v: unknown = r.values;
+            return typeof v === "function"
+                ? Array.from((v as () => Iterable<powerbi.PrimitiveValue>).call(r))
+                : (v as powerbi.PrimitiveValue[]);
+        };
+        const firstName = iNome >= 0 ? String(valuesOf(rows[0])[iNome] ?? "") : "";
+        const contratoRows = rows.filter(r => iNome < 0 || String(valuesOf(r)[iNome] ?? "") === firstName);
         const pieces = contratoRows
             .map((r, i) => ({
-                ordem: iOrdem >= 0 ? Number(r.values[iOrdem]) : i + 1,
-                trecho: String(r.values[iPdf] ?? ""),
+                ordem: iOrdem >= 0 ? Number(valuesOf(r)[iOrdem]) : i + 1,
+                trecho: String(valuesOf(r)[iPdf] ?? ""),
             }))
             .sort((a, b) => a.ordem - b.ordem);
-        const esperado = iTotal >= 0 ? Number(contratoRows[0].values[iTotal]) : pieces.length;
+        const esperado = iTotal >= 0 ? Number(valuesOf(contratoRows[0])[iTotal]) : pieces.length;
 
         this.titleEl.textContent = firstName;
         this.currentName = firstName || "contrato.pdf";
