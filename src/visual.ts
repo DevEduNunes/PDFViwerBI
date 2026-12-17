@@ -136,13 +136,13 @@ export class Visual implements IVisual {
         if (options.objectName === "zoom") {
             instances.push({
                 objectName: "zoom",
-                selector: null as unknown as powerbi.visuals.Selector,
+                selector: null as unknown as VisualObjectInstance["selector"],
                 properties: { escala: this.settings.zoom },
             });
         } else if (options.objectName === "paginas") {
             instances.push({
                 objectName: "paginas",
-                selector: null as unknown as powerbi.visuals.Selector,
+                selector: null as unknown as VisualObjectInstance["selector"],
                 properties: {
                     espacamento: this.settings.espacamento,
                     corFundo: { solid: { color: this.settings.corFundo } },
@@ -151,7 +151,7 @@ export class Visual implements IVisual {
         } else if (options.objectName === "cabecalho") {
             instances.push({
                 objectName: "cabecalho",
-                selector: null as unknown as powerbi.visuals.Selector,
+                selector: null as unknown as VisualObjectInstance["selector"],
                 properties: {
                     mostrar: this.settings.mostrarCabecalho,
                     botaoExportar: this.settings.botaoExportar,
