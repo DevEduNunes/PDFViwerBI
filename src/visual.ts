@@ -26,7 +26,7 @@ const DEFAULT_SETTINGS: VisualSettings = {
     espacamento: 8,
     corFundo: "#525659",
     mostrarCabecalho: true,
-    botaoExportar: true,
+    botaoExportar: false,
 };
 
 /** Converte base64 (com ou sem prefixo data:) em bytes. */
