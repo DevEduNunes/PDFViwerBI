@@ -51,6 +51,10 @@ A ilustração usa um documento fictício. O visual tem cabeçalho com o nome do
 | 💾 Exportar PDF | Pede para salvar o arquivo original (depende de permissão do administrador, veja abaixo) |
 | 🔒 Sem rede | Nenhuma chamada externa: o leitor de PDF vem junto com o visual |
 
+## 🌐 Página do projeto
+
+A página do projeto fica em https://eduardonunes.dev/pdf-viewer/. Ela é a pasta `docs/` servida por um contêiner nginx (`Dockerfile` + `nginx.conf`) na VPS do autor, via Dokploy. Depois de alterar `docs/`, o deploy é manual no Dokploy.
+
 ## 🚀 Como usar
 
 1. Baixe o arquivo **PdfViewerByDevEduNunes.pbiviz** na página de [Releases](https://github.com/DevEduNunes/PDFViwerBI/releases).
