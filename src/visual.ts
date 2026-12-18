@@ -29,6 +29,17 @@ const DEFAULT_SETTINGS: VisualSettings = {
     botaoExportar: false,
 };
 
+/**
+ * Última página vista de cada contrato. Fica no nível do módulo (e não na instância do visual),
+ * porque o Power BI recria o visual ao trocar de aba e a instância antiga é descartada.
+ */
+const paginasLembradas = new Map<string, number>();
+
+/** Deixa o texto comparável: sem acento, minúsculo e com espaços simples. */
+function normalizarTexto(texto: string): string {
+    return texto.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/\s+/g, " ");
+}
+
 /** Converte base64 (com ou sem prefixo data:) em bytes. */
 function base64ToBytes(input: string): Uint8Array {
     const clean = input.indexOf(",") >= 0 ? input.substring(input.indexOf(",") + 1) : input;
@@ -56,11 +67,22 @@ export class Visual implements IVisual {
     private canvases: HTMLCanvasElement[] = [];
     private currentPage: number = 1;
     private lastBase64: string = "";
+    private chaveContrato: string = "";
     private lastRenderKey: string = "";
     private currentRender: number = 0;
     private settings: VisualSettings = { ...DEFAULT_SETTINGS };
     private currentBytes: Uint8Array | null = null;
     private currentName: string = "contrato.pdf";
+    private pdfDoc: pdfjsLib.PDFDocumentProxy | null = null;
+    private searchBar: HTMLDivElement;
+    private searchInput: HTMLInputElement;
+    private searchBtn: HTMLButtonElement;
+    private searchInfo: HTMLSpanElement;
+    private textoPaginas: string[] | null = null;
+    private termoBusca: string = "";
+    private ocorrencias: number[] = [];
+    private indiceOcorrencia: number = -1;
+    private buscaId: number = 0;
     private host: powerbi.extensibility.visual.IVisualHost;
     private zoomGroup: HTMLDivElement;
     private zoomLabel: HTMLSpanElement;
@@ -149,12 +171,53 @@ export class Visual implements IVisual {
         this.header.appendChild(this.zoomGroup);
         this.header.appendChild(this.exportBtn);
 
+        // Barra de busca no texto do PDF.
+        this.searchBar = document.createElement("div");
+        this.searchBar.className = "pdf-search";
+        this.searchInput = document.createElement("input");
+        this.searchInput.type = "search";
+        this.searchInput.className = "pdf-search-input";
+        this.searchInput.placeholder = "Buscar no PDF";
+        this.searchInput.addEventListener("keydown", (e: KeyboardEvent) => {
+            if (e.key === "Enter") {
+                e.preventDefault();
+                this.buscarOuProxima();
+            }
+        });
+        this.searchInput.addEventListener("input", () => {
+            if (!this.searchInput.value.trim()) {
+                this.limparBusca();
+            }
+        });
+        this.searchBtn = document.createElement("button");
+        this.searchBtn.className = "pdf-nav-btn";
+        this.searchBtn.textContent = "Buscar";
+        this.searchBtn.addEventListener("click", () => this.buscarOuProxima());
+        const anteriorBusca = document.createElement("button");
+        anteriorBusca.className = "pdf-nav-btn";
+        anteriorBusca.textContent = "◀";
+        anteriorBusca.title = "Ocorrência anterior";
+        anteriorBusca.addEventListener("click", () => this.navegarOcorrencia(-1));
+        const proximaBusca = document.createElement("button");
+        proximaBusca.className = "pdf-nav-btn";
+        proximaBusca.textContent = "▶";
+        proximaBusca.title = "Próxima ocorrência";
+        proximaBusca.addEventListener("click", () => this.navegarOcorrencia(1));
+        this.searchInfo = document.createElement("span");
+        this.searchInfo.className = "pdf-search-info";
+        this.searchBar.appendChild(this.searchInput);
+        this.searchBar.appendChild(this.searchBtn);
+        this.searchBar.appendChild(anteriorBusca);
+        this.searchBar.appendChild(proximaBusca);
+        this.searchBar.appendChild(this.searchInfo);
+
         this.status = document.createElement("div");
         this.status.className = "pdf-status";
         this.pages = document.createElement("div");
         this.pages.className = "pdf-pages";
 
         this.root.appendChild(this.header);
+        this.root.appendChild(this.searchBar);
         this.root.appendChild(this.status);
         this.root.appendChild(this.pages);
 
@@ -223,6 +286,11 @@ export class Visual implements IVisual {
         const width = options.viewport.width;
         const chaveRender = `${width}|${this.settings.zoom}|${this.settings.espacamento}`;
         const mesmoPdf = base64 === this.lastBase64;
+        if (!mesmoPdf) {
+            // Contrato novo: a busca anterior não vale mais.
+            this.limparBusca();
+            this.searchInput.value = "";
+        }
 
         // Trocar de aba faz o Power BI chamar update() de novo. Se nada do PDF mudou, não renderiza.
         if (mesmoPdf && chaveRender === this.lastRenderKey && this.pages.childElementCount > 0) {
@@ -231,8 +299,10 @@ export class Visual implements IVisual {
 
         this.lastBase64 = base64;
         this.lastRenderKey = chaveRender;
-        // Mesmo contrato com outro tamanho mantém a página; contrato novo volta para a página 1.
-        this.renderPdf(base64, width, mesmoPdf ? this.currentPage : 1);
+        this.chaveContrato = `${firstName}|${esperado}`;
+        // Mesmo contrato com outro tamanho mantém a página; ao voltar de outra aba usa a última página vista.
+        const paginaLembrada = paginasLembradas.get(this.chaveContrato) ?? 1;
+        this.renderPdf(base64, width, mesmoPdf ? this.currentPage : paginaLembrada);
     }
 
     public enumerateObjectInstances(options: EnumerateVisualObjectInstancesOptions): VisualObjectInstanceEnumeration {
@@ -352,7 +422,92 @@ export class Visual implements IVisual {
         const target = this.canvases[page - 1];
         this.pages.scrollTo({ top: target.offsetTop, behavior: "smooth" });
         this.currentPage = page;
+        if (this.chaveContrato) {
+            paginasLembradas.set(this.chaveContrato, page);
+        }
         this.updateNav();
+    }
+
+    /** Busca o termo digitado; se já foi buscado, vai para a próxima ocorrência. */
+    private buscarOuProxima(): void {
+        const termo = this.searchInput.value.trim();
+        if (!termo) {
+            this.limparBusca();
+            return;
+        }
+        if (termo !== this.termoBusca) {
+            void this.buscar(termo);
+        } else {
+            this.navegarOcorrencia(1);
+        }
+    }
+
+    private async buscar(termo: string): Promise<void> {
+        const doc = this.pdfDoc;
+        if (!doc) {
+            this.searchInfo.textContent = "Abra um PDF primeiro.";
+            return;
+        }
+        const id = ++this.buscaId;
+        this.termoBusca = termo;
+        this.searchInfo.textContent = "Buscando...";
+        const alvo = normalizarTexto(termo);
+
+        // O texto de cada página é lido uma única vez por contrato e guardado.
+        if (this.textoPaginas === null) {
+            const textos: string[] = [];
+            for (let n = 1; n <= doc.numPages; n++) {
+                const page = await doc.getPage(n);
+                const conteudo = await page.getTextContent();
+                textos.push(normalizarTexto(conteudo.items.map(it => ("str" in it ? it.str : "")).join(" ")));
+                if (id !== this.buscaId) {
+                    return; // outra busca começou ou o contrato mudou
+                }
+            }
+            this.textoPaginas = textos;
+        }
+
+        this.ocorrencias = [];
+        this.textoPaginas.forEach((texto, indice) => {
+            let posicao = texto.indexOf(alvo);
+            while (alvo && posicao >= 0) {
+                this.ocorrencias.push(indice + 1);
+                posicao = texto.indexOf(alvo, posicao + alvo.length);
+            }
+        });
+
+        if (this.ocorrencias.length === 0) {
+            this.indiceOcorrencia = -1;
+            this.searchInfo.textContent = "Nenhuma ocorrência.";
+            return;
+        }
+        this.indiceOcorrencia = 0;
+        this.goToPage(this.ocorrencias[0]);
+        this.atualizarInfoBusca();
+    }
+
+    private navegarOcorrencia(delta: number): void {
+        const total = this.ocorrencias.length;
+        if (total === 0) {
+            return;
+        }
+        this.indiceOcorrencia = (this.indiceOcorrencia + delta + total) % total;
+        this.goToPage(this.ocorrencias[this.indiceOcorrencia]);
+        this.atualizarInfoBusca();
+    }
+
+    private atualizarInfoBusca(): void {
+        const total = this.ocorrencias.length;
+        this.searchInfo.textContent = `${this.indiceOcorrencia + 1} de ${total} · pág. ${this.ocorrencias[this.indiceOcorrencia]}`;
+    }
+
+    private limparBusca(): void {
+        this.buscaId++;
+        this.termoBusca = "";
+        this.ocorrencias = [];
+        this.indiceOcorrencia = -1;
+        this.textoPaginas = null;
+        this.searchInfo.textContent = "";
     }
 
     private updateCurrentPage(): void {
@@ -398,6 +553,7 @@ export class Visual implements IVisual {
             if (renderId !== this.currentRender) {
                 return;
             }
+            this.pdfDoc = pdf;
 
             this.status.textContent = "";
             // Resolução de renderização acompanha a largura do quadro (e a tela); a exibição usa porcentagem.

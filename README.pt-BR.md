@@ -43,6 +43,7 @@ A ilustração usa um documento fictício. O visual tem cabeçalho com o nome do
 |---|---|
 | 📖 Leitura contínua | Todas as páginas em sequência, com rolagem suave |
 | ◀ ▶ Navegação | Botões Anterior / Próxima, campo para digitar o número da página e contador "de Y" |
+| 🔎 Busca | Procura um texto dentro do PDF e pula entre as ocorrências (◀ ▶), com a contagem de resultados |
 | 🔍 Zoom | Botões − e +, passos de 25%, de 50% a 300%, e "Ajustar" |
 | 📐 Responsivo | As páginas acompanham o tamanho do quadro |
 | 🎨 Formatação | Escala inicial, espaçamento entre páginas e cor de fundo |

@@ -43,6 +43,7 @@ The illustration uses a fictional document. The header shows the file name, page
 |---|---|
 | 📖 Continuous reading | All pages in sequence, with smooth scrolling |
 | ◀ ▶ Navigation | Previous / Next buttons, a field to type a page number, and an "of Y" counter |
+| 🔎 Search | Finds text inside the PDF and jumps between the matches (◀ ▶), with a count of results |
 | 🔍 Zoom | − and + buttons in 25% steps, from 50% to 300%, and "Fit" |
 | 📐 Responsive | Pages follow the size of the frame |
 | 🎨 Formatting | Initial scale, spacing between pages and background color |
