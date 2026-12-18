@@ -290,9 +290,17 @@ export class Visual implements IVisual {
             return;
         }
         const asPromise = <T>(p: unknown): Promise<T> => Promise.resolve(p as PromiseLike<T>);
-        asPromise<boolean>(service.exportVisualsContent("Teste de exportação do visual de PDF.", "teste-exportacao", "txt", "Teste"))
-            .then(saved => {
-                this.status.textContent = saved ? "Teste: arquivo salvo." : "Teste: cancelado.";
+        asPromise<powerbi.PrivilegeStatus>(service.exportStatus())
+            .then(status => {
+                const nome = status === powerbi.PrivilegeStatus.Allowed ? "Allowed"
+                    : status === powerbi.PrivilegeStatus.DisabledByAdmin ? "DisabledByAdmin"
+                    : status === powerbi.PrivilegeStatus.NotDeclared ? "NotDeclared"
+                    : `valor ${String(status)}`;
+                this.status.textContent = `Teste: permissão = ${nome}. `;
+                return asPromise<boolean>(service.exportVisualsContent("Teste de exportação do visual de PDF.", "teste-exportacao", "txt", "Teste"))
+                    .then(saved => {
+                        this.status.textContent += saved ? "Arquivo salvo." : "Salvamento retornou cancelado (false).";
+                    });
             })
             .catch((err: unknown) => {
                 const detalhe = err instanceof Error ? err.message : String(err);
