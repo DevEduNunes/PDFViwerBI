@@ -44,7 +44,7 @@ O visual confere se recebeu todos os pedaços. Se algum estiver faltando, ele mo
 
 ## 🛠️ Consulta no Power Query
 
-A consulta lê todos os PDFs de uma pasta (incluindo as subpastas), mantém o nome do contrato e a pasta de origem, e divide cada arquivo em pedaços de 30.000 caracteres em base64. O código completo está em [`powerquery/PDFs_Partes.pq`](powerquery/PDFs_Partes.pq).
+A consulta é apenas um **modelo**: o repositório não tem nenhum contrato ou dado de exemplo. Ela lê todos os PDFs de uma pasta (incluindo as subpastas), mantém o nome do contrato e a pasta de origem, e divide cada arquivo em pedaços de 30.000 caracteres em base64. O código completo está em [`powerquery/PDFs_Partes.pq`](powerquery/PDFs_Partes.pq).
 
 Para usar:
 
