@@ -350,6 +350,21 @@ export class Visual implements IVisual {
                 ? Array.from((v as () => Iterable<powerbi.PrimitiveValue>).call(r))
                 : (v as powerbi.PrimitiveValue[]);
         };
+        // Com mais de um contrato no filtro não renderiza nenhum PDF: evita decodificar e desenhar
+        // um arquivo escolhido por acaso (o primeiro da lista) e libera a memória do anterior.
+        if (iNome >= 0 && new Set(rows.map(r => String(valuesOf(r)[iNome] ?? ""))).size > 1) {
+            this.currentBytes = null;
+            this.lastBase64 = "";
+            this.lastRenderKey = "";
+            this.titleEl.textContent = "";
+            this.limparBusca();
+            this.searchInput.value = "";
+            this.pdfDoc?.destroy();
+            this.pdfDoc = null;
+            this.showMessage("Selecione um contrato no filtro para visualizar o PDF.");
+            return;
+        }
+
         const firstName = iNome >= 0 ? String(valuesOf(rows[0])[iNome] ?? "") : "";
         const contratoRows = rows.filter(r => iNome < 0 || String(valuesOf(r)[iNome] ?? "") === firstName);
         const pieces = contratoRows
