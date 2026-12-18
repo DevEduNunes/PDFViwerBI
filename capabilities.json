@@ -37,6 +37,13 @@
     }
   ],
   "objects": {
+    "estado": {
+      "displayName": "Estado interno",
+      "properties": {
+        "pagina": { "displayName": "Última página vista", "type": { "numeric": true } },
+        "contrato": { "displayName": "Último contrato", "type": { "text": true } }
+      }
+    },
     "zoom": {
       "displayName": "Zoom",
       "properties": {

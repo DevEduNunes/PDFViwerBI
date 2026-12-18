@@ -160,6 +160,8 @@ export class Visual implements IVisual {
     private searchInfo: HTMLSpanElement;
     private textoPaginas: PaginaTexto[] | null = null;
     private overlays: HTMLDivElement[] = [];
+    private paginaPersistida: number = 0;
+    private contratoPersistido: string = "";
     private termoBusca: string = "";
     private ocorrencias: Ocorrencia[] = [];
     private indiceOcorrencia: number = -1;
@@ -309,6 +311,10 @@ export class Visual implements IVisual {
     public update(options: VisualUpdateOptions): void {
         const dataView = options.dataViews?.[0];
         this.settings = this.readSettings(dataView?.metadata?.objects);
+        // Última página guardada no próprio relatório: sobrevive quando o Power BI recria o visual.
+        const estado = dataView?.metadata?.objects?.estado;
+        this.paginaPersistida = Number(estado?.pagina ?? 0) || 0;
+        this.contratoPersistido = String(estado?.contrato ?? "");
         // Só troca o zoom da barra quando o valor da formatação for alterado.
         if (this.settings.zoom !== this.zoomDoFormato) {
             this.zoomDoFormato = this.settings.zoom;
@@ -383,7 +389,9 @@ export class Visual implements IVisual {
         this.lastRenderKey = chaveRender;
         this.chaveContrato = `${firstName}|${esperado}`;
         // Mesmo contrato com outro tamanho mantém a página; ao voltar de outra aba usa a última página vista.
-        const paginaLembrada = paginasLembradas.get(this.chaveContrato) ?? 1;
+        const paginaLembrada = (this.contratoPersistido === this.chaveContrato && this.paginaPersistida > 0)
+            ? this.paginaPersistida
+            : (paginasLembradas.get(this.chaveContrato) ?? 1);
         this.renderPdf(base64, width, mesmoPdf ? this.currentPage : paginaLembrada);
     }
 
@@ -507,8 +515,25 @@ export class Visual implements IVisual {
         this.currentPage = page;
         if (this.chaveContrato) {
             paginasLembradas.set(this.chaveContrato, page);
+            this.persistirPagina(page);
         }
         this.updateNav();
+    }
+
+    /** Guarda no relatório a página e o contrato atuais (só quando mudam). */
+    private persistirPagina(page: number): void {
+        if (this.paginaPersistida === page && this.contratoPersistido === this.chaveContrato) {
+            return;
+        }
+        this.paginaPersistida = page;
+        this.contratoPersistido = this.chaveContrato;
+        this.host.persistProperties({
+            merge: [{
+                objectName: "estado",
+                selector: null as unknown as VisualObjectInstance["selector"],
+                properties: { pagina: page, contrato: this.chaveContrato },
+            }],
+        });
     }
 
     /** Busca o termo digitado; se já foi buscado, vai para a próxima ocorrência. */
