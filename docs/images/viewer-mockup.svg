@@ -1,0 +1,34 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 520" width="900" height="520">
+  <!-- Visual frame -->
+  <rect width="900" height="520" rx="10" fill="#525659"/>
+  <!-- Header bar -->
+  <rect width="900" height="44" fill="#2b2b2b"/>
+  <text x="16" y="28" font-family="Segoe UI, Arial, sans-serif" font-size="14" fill="#ffffff">example-contract.pdf</text>
+  <!-- Navigation -->
+  <rect x="520" y="10" width="92" height="24" rx="4" fill="#3d3d3d"/>
+  <text x="566" y="27" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="12" fill="#ffffff">◀ Previous</text>
+  <text x="630" y="27" font-family="Segoe UI, Arial, sans-serif" font-size="12" fill="#ffffff">Page</text>
+  <rect x="664" y="10" width="40" height="24" rx="4" fill="#ffffff"/>
+  <text x="684" y="27" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="12" fill="#222">2</text>
+  <text x="714" y="27" font-family="Segoe UI, Arial, sans-serif" font-size="12" fill="#ffffff">of 12</text>
+  <rect x="764" y="10" width="34" height="24" rx="4" fill="#3d3d3d"/>
+  <text x="781" y="27" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="12" fill="#ffffff">−</text>
+  <text x="818" y="27" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="12" fill="#ffffff">100%</text>
+  <rect x="842" y="10" width="34" height="24" rx="4" fill="#3d3d3d"/>
+  <text x="859" y="27" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="12" fill="#ffffff">+</text>
+  <!-- Page -->
+  <rect x="180" y="70" width="540" height="420" fill="#ffffff" filter="drop-shadow(0 2px 4px rgba(0,0,0,0.4))"/>
+  <rect x="210" y="104" width="200" height="22" rx="3" fill="#2d2540"/>
+  <rect x="210" y="146" width="480" height="8" rx="3" fill="#cfcfcf"/>
+  <rect x="210" y="164" width="470" height="8" rx="3" fill="#cfcfcf"/>
+  <rect x="210" y="182" width="480" height="8" rx="3" fill="#cfcfcf"/>
+  <rect x="210" y="200" width="310" height="8" rx="3" fill="#cfcfcf"/>
+  <rect x="210" y="238" width="250" height="14" rx="3" fill="#6b4fbb"/>
+  <rect x="210" y="264" width="480" height="8" rx="3" fill="#cfcfcf"/>
+  <rect x="210" y="282" width="460" height="8" rx="3" fill="#cfcfcf"/>
+  <rect x="210" y="300" width="480" height="8" rx="3" fill="#cfcfcf"/>
+  <rect x="210" y="318" width="420" height="8" rx="3" fill="#cfcfcf"/>
+  <rect x="210" y="356" width="480" height="8" rx="3" fill="#cfcfcf"/>
+  <rect x="210" y="374" width="440" height="8" rx="3" fill="#cfcfcf"/>
+  <text x="450" y="470" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11" fill="#888">Fictional example · Exemplo fictício</text>
+</svg>

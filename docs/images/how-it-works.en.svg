@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 220" width="1000" height="220">
+  <defs>
+    <marker id="arrow" markerWidth="10" markerHeight="10" refX="8" refY="5" orient="auto">
+      <path d="M0 0 L10 5 L0 10 Z" fill="#6b4fbb"/>
+    </marker>
+  </defs>
+  <rect width="1000" height="220" rx="14" fill="#f7f5fc"/>
+  <!-- Step 1 -->
+  <rect x="30" y="50" width="250" height="120" rx="12" fill="#ffffff" stroke="#6b4fbb" stroke-width="2"/>
+  <text x="155" y="90" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="20" font-weight="700" fill="#2d2540">1. PDF files</text>
+  <text x="155" y="120" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="16" fill="#555">one folder, one file per contract</text>
+  <text x="155" y="146" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="16" fill="#555">(contract_001.pdf)</text>
+  <!-- Arrow 1 -->
+  <line x1="290" y1="110" x2="345" y2="110" stroke="#6b4fbb" stroke-width="3" marker-end="url(#arrow)"/>
+  <!-- Step 2 -->
+  <rect x="355" y="50" width="290" height="120" rx="12" fill="#ffffff" stroke="#6b4fbb" stroke-width="2"/>
+  <text x="500" y="90" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="20" font-weight="700" fill="#2d2540">2. Power Query</text>
+  <text x="500" y="120" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="16" fill="#555">base64 text, split into</text>
+  <text x="500" y="146" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="16" fill="#555">30,000-character rows</text>
+  <!-- Arrow 2 -->
+  <line x1="655" y1="110" x2="710" y2="110" stroke="#6b4fbb" stroke-width="3" marker-end="url(#arrow)"/>
+  <!-- Step 3 -->
+  <rect x="720" y="50" width="250" height="120" rx="12" fill="#ffffff" stroke="#6b4fbb" stroke-width="2"/>
+  <text x="845" y="90" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="20" font-weight="700" fill="#2d2540">3. Visual</text>
+  <text x="845" y="120" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="16" fill="#555">joins the rows in order</text>
+  <text x="845" y="146" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="16" fill="#555">and draws each page</text>
+</svg>

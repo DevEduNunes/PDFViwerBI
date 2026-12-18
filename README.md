@@ -1,123 +1,150 @@
-# Visualizador de PDF para Power BI
+<p align="center">
+  <img src="docs/images/banner.svg" alt="PDF Viewer for Power BI — free, open-source PDF viewer" width="100%">
+</p>
 
-Um visual personalizado e gratuito para o Power BI que **mostra o PDF de cada registro dentro do próprio relatório**. Basta uma tabela com o PDF convertido em base64: o visual monta as páginas, permite navegar, dar zoom, exportar e não depende de nenhum serviço externo.
+<p align="center">
+  <b>English</b> · <a href="README.pt-BR.md">Português</a>
+</p>
 
-Sem taxa de licença, sem cobrança por usuário e sem enviar os seus arquivos para fora do relatório.
+<p align="center">
+  <a href="https://github.com/DevEduNunes/PDFViwerBI/actions/workflows/build.yml"><img alt="Build" src="https://github.com/DevEduNunes/PDFViwerBI/actions/workflows/build.yml/badge.svg"></a>
+  <a href="LICENSE"><img alt="License: MIT" src="https://img.shields.io/badge/license-MIT-green.svg"></a>
+  <img alt="Power BI custom visual" src="https://img.shields.io/badge/Power%20BI-custom%20visual-F2C811?logo=powerbi&logoColor=black">
+  <img alt="TypeScript" src="https://img.shields.io/badge/TypeScript-pdf.js-3178C6?logo=typescript&logoColor=white">
+</p>
 
-## 📄 O que é isso?
+# PDF Viewer for Power BI
 
-Power BI não mostra PDFs nativamente. Este visual recebe o conteúdo do arquivo em **base64** (um texto que representa o arquivo) e o desenha na tela, página por página, usando o [pdf.js](https://mozilla.github.io/pdf.js/), o leitor de PDF da Mozilla.
+A **free and open-source custom visual** that **shows the PDF of each record inside the report itself**. Give it a table with the PDF converted to base64, and it draws the pages, lets you navigate and zoom, and needs no external service.
 
-Como o Power BI limita cada célula de texto a 32.766 caracteres, cada PDF é dividido em **pedaços de até 30.000 caracteres**. Cada pedaço vira uma linha da tabela, e o visual junta os pedaços do registro selecionado antes de abrir o arquivo.
+No license fees, no per-user pricing, and your files never leave the report.
 
-## ✨ Recursos
+## 📄 What is it?
 
-| Recurso | O que faz |
+<p align="center">
+  <img src="docs/images/how-it-works.en.svg" alt="PDF files become base64 rows in Power Query, and the visual joins them and draws the pages" width="100%">
+</p>
+
+Power BI does not display PDFs natively. This visual receives the file content as **base64** (text that represents the file) and draws it on screen, page by page, using [pdf.js](https://mozilla.github.io/pdf.js/), Mozilla's PDF reader.
+
+Power BI limits each text cell to 32,766 characters, so each PDF is split into **chunks of up to 30,000 characters**. Each chunk becomes one row of the table, and the visual joins the chunks of the selected record before opening the file.
+
+## 📸 What it looks like
+
+<p align="center">
+  <img src="docs/images/viewer-mockup.svg" alt="Visual with a header, file name, page navigation, zoom and a sample page" width="80%">
+</p>
+
+The illustration uses a fictional document. The header shows the file name, page navigation, zoom controls and the page itself.
+
+## ✨ Features
+
+| Feature | What it does |
 |---|---|
-| 📖 Leitura contínua | Todas as páginas em sequência, com rolagem suave |
-| ◀ ▶ Navegação | Botões Anterior / Próxima e contador "Página X de Y" |
-| 🔍 Zoom | Botões − e +, passos de 25%, de 50% a 300%, e "Ajustar" |
-| 📐 Responsivo | As páginas acompanham o tamanho do quadro |
-| 🎨 Formatação | Escala inicial, espaçamento entre páginas e cor de fundo |
-| 🧭 Cabeçalho | Nome do arquivo, com botão para mostrar ou esconder |
-| 💾 Exportar PDF | Baixa o arquivo original do registro selecionado |
-| 🔒 Sem rede | Nenhuma chamada externa: o leitor de PDF vem junto com o visual |
+| 📖 Continuous reading | All pages in sequence, with smooth scrolling |
+| ◀ ▶ Navigation | Previous / Next buttons, a field to type a page number, and an "of Y" counter |
+| 🔍 Zoom | − and + buttons in 25% steps, from 50% to 300%, and "Fit" |
+| 📐 Responsive | Pages follow the size of the frame |
+| 🎨 Formatting | Initial scale, spacing between pages and background color |
+| 🧭 Header | File name, with an option to show or hide it |
+| 💾 Export PDF | Asks where to save the original file (depends on an admin permission, see below) |
+| 🔒 No network | No external calls: the PDF reader ships with the visual |
 
-## 🚀 Como usar
+## 🚀 Quick start
 
-1. Baixe o arquivo **PdfViewerByDevEduNunes.pbiviz** na página de [Releases](https://github.com/DevEduNunes/PDFViwerBI/releases).
-2. No Power BI Desktop, abra o painel **Visualizações** → **⋯** → **Importar um visual de um arquivo** e escolha o arquivo.
-3. Prepare a tabela com a consulta de exemplo em [`powerquery/PDFs_Partes.pq`](powerquery/PDFs_Partes.pq) (veja a seção abaixo).
-4. Adicione o visual ao relatório e arraste os campos para as áreas indicadas.
-5. Escolha um registro no segmentador: o PDF aparece no visual.
+1. **Download** `PdfViewerByDevEduNunes.pbiviz` from the [Releases](https://github.com/DevEduNunes/PDFViwerBI/releases) page.
+2. In **Power BI Desktop**: *Visualizations* pane → **⋯** → **Import a visual from a file** and choose the file.
+3. Prepare the table with the template query in [`powerquery/PDFs_Partes.pq`](powerquery/PDFs_Partes.pq) (see the section below).
+4. Add the visual to the report and drag the fields into the wells.
+5. Pick a record in a slicer: its PDF appears in the visual.
 
-## 🧩 Campos
+## 🧩 Fields
 
-| Campo | Obrigatório | O que colocar |
-|---|---|---|
-| Pedaço do PDF (base64) | ✅ | Coluna `Trecho`: cada linha é um pedaço de até 30.000 caracteres |
-| Nome do arquivo | Não | Coluna com o nome do arquivo, exibida no cabeçalho |
-| Ordem do pedaço | ✅ | Coluna `Ordem`: posição do pedaço (1, 2, 3…) |
-| Total de pedaços | ✅ | Coluna `Total de pedaços`: quantos pedaços o arquivo tem |
+| Field | Required | What to put there |
+|---|:---:|---|
+| PDF chunk (base64) | ✅ | The `Trecho` column: each row is one chunk of up to 30,000 characters |
+| File name | | A column with the file name, shown in the header |
+| Chunk order | ✅ | The `Ordem` column: position of the chunk (1, 2, 3…) |
+| Total chunks | ✅ | The `Total de pedaços` column: how many chunks the file has |
 
-O visual confere se recebeu todos os pedaços. Se algum estiver faltando, ele mostra uma mensagem com a quantidade recebida e a esperada, em vez de tentar abrir um PDF incompleto.
+The visual checks that it received every chunk. If any are missing, it shows a message with the number received and the number expected, instead of opening an incomplete PDF.
 
-## 🛠️ Consulta no Power Query
+## 🛠️ Power Query template
 
-A consulta é apenas um **modelo**: o repositório não tem nenhum contrato ou dado de exemplo. Ela lê todos os PDFs de uma pasta (incluindo as subpastas), mantém o nome do contrato e a pasta de origem, e divide cada arquivo em pedaços de 30.000 caracteres em base64. O código completo está em [`powerquery/PDFs_Partes.pq`](powerquery/PDFs_Partes.pq).
+The query is only a **template**: the repository contains no contracts or sample data. It reads every PDF in a folder (including subfolders), keeps the contract name and source folder, and splits each file into 30,000-character base64 chunks. The full code is in [`powerquery/PDFs_Partes.pq`](powerquery/PDFs_Partes.pq).
 
-Para usar:
+To use it:
 
-1. No Power BI Desktop, vá em **Página Inicial** → **Transformar dados** → **Nova Fonte** → **Consulta em Branco**.
-2. Clique em **Editor Avançado**, apague o conteúdo e cole o código do arquivo.
-3. Troque `C:\CAMINHO\PARA\Contratos\` pela pasta onde estão os seus PDFs.
-4. Clique em **Concluído** e depois em **Fechar e Aplicar**.
+1. In Power BI Desktop, go to **Home** → **Transform data** → **New Source** → **Blank Query**.
+2. Click **Advanced Editor**, delete the content and paste the code from the file.
+3. Replace `C:\CAMINHO\PARA\Contratos\` with the folder where your PDFs are.
+4. Click **Done**, then **Close & Apply**.
 
-A tabela tem as colunas `Contrato`, `Nome do arquivo`, `Pasta`, `Ordem`, `Trecho` e `Total de pedaços`. No visual, mapeie `Trecho` para **Pedaço do PDF**, `Nome do arquivo` para **Nome do arquivo**, `Ordem` para **Ordem do pedaço** e `Total de pedaços` para **Total de pedaços**.
+The table has the columns `Contrato`, `Nome do arquivo`, `Pasta`, `Ordem`, `Trecho` and `Total de pedaços`. In the visual, map `Trecho` to **PDF chunk**, `Nome do arquivo` to **File name**, `Ordem` to **Chunk order** and `Total de pedaços` to **Total chunks**.
 
-> Os PDFs ficam dentro do arquivo `.pbix` em base64, então o relatório fica maior conforme o número e o tamanho dos arquivos. Para poucos documentos, isso é tranquilo.
+> The PDFs are stored inside the `.pbix` file as base64, so the report grows with the number and size of the files. For a few documents this is fine.
 
-## 🎛️ Formatação
+## 🎛️ Formatting
 
-| Seção | Opções |
+| Section | Options |
 |---|---|
-| Zoom | Escala inicial (%) |
-| Páginas | Espaçamento entre páginas (px) e cor de fundo |
-| Cabeçalho | Mostrar ou esconder o cabeçalho e o botão Exportar PDF |
+| Zoom | Initial scale (%) |
+| Pages | Spacing between pages (px) and background color |
+| Header | Show or hide the header and the Export PDF button |
 
-Na barra do visual, os controles − e + mudam o zoom sem alterar a formatação salva.
+On the visual's toolbar, the − and + controls change the zoom without changing the saved formatting.
 
-## ⚠️ Limites e observações
+## ⚠️ Limits and notes
 
-- Cada PDF precisa caber na tabela: o limite prático é o tamanho do arquivo no modelo do Power BI.
-- Arquivos protegidos por senha não são abertos.
-- Cada página é renderizada na tela, então PDFs muito grandes (centenas de páginas) podem demorar para aparecer.
-- Os arquivos exportados são os originais; não há edição.
+- Each PDF has to fit in the table: the practical limit is the file size inside the Power BI model.
+- Password-protected files are not opened.
+- Every page is rendered on screen, so very large PDFs (hundreds of pages) can take a while to appear.
+- Exported files are the originals; nothing is edited.
+- **Export PDF** only works when the Power BI administrator allows downloads from custom visuals. When that setting is off, the button shows a message saying export is disabled by the administrator. The visual still shows the PDF; only the download is blocked.
 
-## 🔒 Segurança e privacidade
+## 🔒 Security & privacy
 
-- O visual roda dentro do sandbox do Power BI e não faz chamadas de rede.
-- Não há telemetria nem envio de dados para terceiros.
-- O único arquivo gerado é o PDF que você pede para exportar, salvo pelo serviço de download do próprio Power BI (um administrador pode desativar downloads de visuais personalizados).
-- O conteúdo dos PDFs nunca é executado: é apenas desenhado como imagem de cada página.
+- The visual runs inside the Power BI sandbox and makes **no network calls**.
+- There is **no telemetry** and no data is sent to third parties.
+- The only file it creates is the PDF you ask to export, saved through Power BI's own download service (an administrator can disable downloads from custom visuals).
+- The content of the PDFs is never executed: it is only drawn as an image of each page.
 
-## 🧑‍💻 Desenvolvimento
+## 🧑‍💻 Development
 
-Requer Node.js 20.19 ou superior.
+Requires **Node.js 20.19+**.
 
 ```powershell
 npm install
-npm start          # visual em modo de desenvolvimento para o Power BI
-npm run package    # gera dist/*.pbiviz
+npm start          # developer visual served to Power BI
+npm run package    # creates dist/*.pbiviz
 ```
 
-Sem Node.js instalado, use o GitHub Actions: todo `push` roda o workflow **Build visual** e publica o `.pbiviz` como artefato. Um `push` de tag como `v1.1.5` cria a release com o arquivo pronto para importar.
+Don't want to install Node? Every push runs the **Build visual** GitHub Action and uploads the `.pbiviz` as an artifact; pushing a tag like `v1.1.12` publishes it as a release.
 
-Estrutura principal:
-
-```text
-src/visual.ts          renderização do PDF, zoom, navegação e leitura dos dados
-style/visual.less      estilos do visual
-capabilities.json      campos e opções de formatação
-powerquery/            consulta que gera os pedaços em base64
-.github/workflows/     build e release automáticos
+```
+src/visual.ts          PDF rendering, zoom, navigation and reading the data
+style/visual.less      visual styles
+capabilities.json      fields and format-pane options
+powerquery/            template query that builds the base64 chunks
+docs/images/           README illustrations (fictional data)
+.github/workflows/     automatic build and release
 ```
 
-## 🗺️ Próximos passos
+## 🗺️ Next steps
 
-Ideias que seriam bem-vindas, em uma issue ou pull request:
+Ideas that would be welcome, as an issue or pull request:
 
-- Busca de texto dentro do PDF
-- Modo de tela cheia
-- Testes automatizados do leitor de pedaços
-- Ajuste automático do zoom ao tamanho da página
+- Text search inside the PDF
+- Full-screen mode
+- Automated tests for the chunk reader
+- Automatic zoom to fit the page size
 
-## 🤝 Contribuições
+## 🤝 Contributing
 
-Contribuições são bem-vindas. Antes de enviar dados reais de clientes ou funcionários, lembre-se de que o repositório é público: use apenas exemplos fictícios.
+Contributions are welcome. Before submitting real customer or employee data, remember that the repository is public: use only fictional examples.
 
-## 📄 Licença
+## 📄 License
 
 [MIT](LICENSE) © DevEduNunes and contributors.
 
-Este projeto usa o [pdf.js](https://github.com/mozilla/pdf.js) (licença Apache 2.0) e as ferramentas oficiais de visuais do Power BI.
+This project uses [pdf.js](https://github.com/mozilla/pdf.js) (Apache 2.0 license) and the official Power BI visual tools.
