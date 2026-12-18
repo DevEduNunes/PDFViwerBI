@@ -57,7 +57,7 @@ export class Visual implements IVisual {
     private settings: VisualSettings = { ...DEFAULT_SETTINGS };
     private currentBytes: Uint8Array | null = null;
     private currentName: string = "contrato.pdf";
-    private hideNavTimer: number | undefined;
+    private host: powerbi.extensibility.visual.IVisualHost;
     private zoomGroup: HTMLDivElement;
     private zoomLabel: HTMLSpanElement;
     private zoomAtual: number = 100; // zoom ajustado pelo usuário na barra
@@ -69,6 +69,7 @@ export class Visual implements IVisual {
             throw new Error("Visualizador de PDF: opções do construtor ausentes");
         }
         this.root = options.element;
+        this.host = options.host;
         this.root.classList.add("pdf-root");
 
         this.header = document.createElement("div");
@@ -103,10 +104,6 @@ export class Visual implements IVisual {
         this.exportBtn.className = "pdf-export";
         this.exportBtn.textContent = "Exportar PDF";
         this.exportBtn.addEventListener("click", () => this.exportPdf());
-        this.header.appendChild(this.titleEl);
-        this.header.appendChild(this.zoomGroup);
-        this.header.appendChild(this.exportBtn);
-
         this.nav = document.createElement("div");
         this.nav.className = "pdf-nav";
         this.prevBtn = document.createElement("button");
@@ -124,6 +121,12 @@ export class Visual implements IVisual {
         this.nav.appendChild(this.nextBtn);
         this.nav.style.display = "none";
 
+        // Barra de cima: título, navegação entre páginas, zoom e exportar.
+        this.header.appendChild(this.titleEl);
+        this.header.appendChild(this.nav);
+        this.header.appendChild(this.zoomGroup);
+        this.header.appendChild(this.exportBtn);
+
         this.status = document.createElement("div");
         this.status.className = "pdf-status";
         this.pages = document.createElement("div");
@@ -132,23 +135,9 @@ export class Visual implements IVisual {
         this.root.appendChild(this.header);
         this.root.appendChild(this.status);
         this.root.appendChild(this.pages);
-        this.root.appendChild(this.nav);
 
-        // A rolagem fica só na área das páginas; cabeçalho e status não se movem.
-        this.pages.addEventListener("scroll", () => {
-            this.updateCurrentPage();
-            this.showNav();
-        });
-        this.root.addEventListener("mousemove", () => this.showNav());
-    }
-
-    /** Mostra a faixa de navegação e a esconde depois de um tempo sem interação. */
-    private showNav(): void {
-        this.nav.classList.add("visivel");
-        window.clearTimeout(this.hideNavTimer);
-        if (this.canvases.length > 1) {
-            this.hideNavTimer = window.setTimeout(() => this.nav.classList.remove("visivel"), 1500);
-        }
+        // A rolagem fica só na área das páginas; a barra de cima não se move.
+        this.pages.addEventListener("scroll", () => this.updateCurrentPage());
     }
 
     public update(options: VisualUpdateOptions): void {
@@ -266,21 +255,44 @@ export class Visual implements IVisual {
         this.nav.style.display = "none";
     }
 
+    /**
+     * Salva o PDF pelo serviço de download do próprio Power BI. O link de download do navegador
+     * não funciona dentro do visual, então ele não é usado.
+     */
     private exportPdf(): void {
         if (!this.currentBytes) {
             return;
         }
-        const buffer = new ArrayBuffer(this.currentBytes.byteLength);
-        new Uint8Array(buffer).set(this.currentBytes);
-        const blob = new Blob([buffer], { type: "application/pdf" });
-        const url = URL.createObjectURL(blob);
-        const link = document.createElement("a");
-        link.href = url;
-        link.download = this.currentName.toLowerCase().endsWith(".pdf") ? this.currentName : `${this.currentName}.pdf`;
-        document.body.appendChild(link);
-        link.click();
-        link.remove();
-        setTimeout(() => URL.revokeObjectURL(url), 1000);
+        const service = this.host?.downloadService;
+        if (!service) {
+            this.status.textContent = "Este Power BI não permite salvar arquivos pelo visual.";
+            return;
+        }
+
+        // O serviço recebe texto: os bytes do PDF são passados caractere a caractere (um byte por caractere).
+        let content = "";
+        const bytes = this.currentBytes;
+        for (let i = 0; i < bytes.length; i += 8192) {
+            content += String.fromCharCode(...Array.from(bytes.subarray(i, i + 8192)));
+        }
+        const fileName = this.currentName.replace(/\.pdf$/i, "");
+        const asPromise = <T>(p: unknown): Promise<T> => Promise.resolve(p as PromiseLike<T>);
+
+        asPromise<powerbi.PrivilegeStatus>(service.exportStatus())
+            .then(status => {
+                if (status !== powerbi.PrivilegeStatus.Allowed) {
+                    this.status.textContent = status === powerbi.PrivilegeStatus.DisabledByAdmin
+                        ? "A exportação está desativada pelo administrador do Power BI."
+                        : "Este Power BI não permite salvar arquivos pelo visual.";
+                    return undefined;
+                }
+                return asPromise<boolean>(service.exportVisualsContent(content, fileName, "pdf", "PDF")).then(saved => {
+                    this.status.textContent = saved ? "Arquivo salvo." : "Exportação cancelada.";
+                });
+            })
+            .catch(() => {
+                this.status.textContent = "Não foi possível exportar o PDF.";
+            });
     }
 
     private changeZoom(delta: number): void {
@@ -304,7 +316,6 @@ export class Visual implements IVisual {
         this.pages.scrollTo({ top: target.offsetTop, behavior: "smooth" });
         this.currentPage = page;
         this.updateNav();
-        this.showNav();
     }
 
     private updateCurrentPage(): void {
@@ -381,7 +392,6 @@ export class Visual implements IVisual {
             this.currentPage = 1;
             this.updateNav();
             this.nav.style.display = this.canvases.length > 1 ? "flex" : "none";
-            this.showNav();
         } catch (err) {
             if (renderId === this.currentRender) {
                 const detail = err instanceof Error ? err.message : String(err);
