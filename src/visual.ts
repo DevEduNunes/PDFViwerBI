@@ -49,6 +49,8 @@ export class Visual implements IVisual {
     private prevBtn: HTMLButtonElement;
     private nextBtn: HTMLButtonElement;
     private navLabel: HTMLSpanElement;
+    private pageInput: HTMLInputElement;
+    private totalLabel: HTMLSpanElement;
     private status: HTMLDivElement;
     private pages: HTMLDivElement;
     private canvases: HTMLCanvasElement[] = [];
@@ -112,12 +114,30 @@ export class Visual implements IVisual {
         this.prevBtn.addEventListener("click", () => this.goToPage(this.currentPage - 1));
         this.navLabel = document.createElement("span");
         this.navLabel.className = "pdf-nav-label";
+        this.pageInput = document.createElement("input");
+        this.pageInput.type = "number";
+        this.pageInput.min = "1";
+        this.pageInput.className = "pdf-nav-input";
+        this.pageInput.title = "Digite o número da página e pressione Enter";
+        this.pageInput.addEventListener("keydown", (e: KeyboardEvent) => {
+            if (e.key === "Enter") {
+                this.goToPage(Math.floor(Number(this.pageInput.value)));
+                this.pageInput.blur();
+            }
+        });
+        this.pageInput.addEventListener("change", () => {
+            this.goToPage(Math.floor(Number(this.pageInput.value)));
+        });
+        this.totalLabel = document.createElement("span");
+        this.totalLabel.className = "pdf-nav-label";
         this.nextBtn = document.createElement("button");
         this.nextBtn.className = "pdf-nav-btn";
         this.nextBtn.textContent = "Próxima ▶";
         this.nextBtn.addEventListener("click", () => this.goToPage(this.currentPage + 1));
         this.nav.appendChild(this.prevBtn);
         this.nav.appendChild(this.navLabel);
+        this.nav.appendChild(this.pageInput);
+        this.nav.appendChild(this.totalLabel);
         this.nav.appendChild(this.nextBtn);
         this.nav.style.display = "none";
 
@@ -309,7 +329,8 @@ export class Visual implements IVisual {
     }
 
     private goToPage(page: number): void {
-        if (page < 1 || page > this.canvases.length) {
+        if (!Number.isFinite(page) || page < 1 || page > this.canvases.length) {
+            this.updateNav(); // devolve o campo ao número da página atual
             return;
         }
         const target = this.canvases[page - 1];
@@ -337,7 +358,12 @@ export class Visual implements IVisual {
 
     private updateNav(): void {
         const total = this.canvases.length;
-        this.navLabel.textContent = `Página ${this.currentPage} de ${total}`;
+        this.navLabel.textContent = "Página";
+        this.pageInput.max = String(total);
+        if (document.activeElement !== this.pageInput) {
+            this.pageInput.value = String(this.currentPage);
+        }
+        this.totalLabel.textContent = `de ${total}`;
         this.prevBtn.disabled = this.currentPage <= 1;
         this.nextBtn.disabled = this.currentPage >= total;
     }
