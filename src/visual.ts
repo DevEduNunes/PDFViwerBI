@@ -40,6 +40,86 @@ function normalizarTexto(texto: string): string {
     return texto.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/\s+/g, " ");
 }
 
+/** Uma letra sem acento e minúscula; mantém 1 caractere por caractere, para as posições baterem. */
+function normalizarCaractere(c: string): string {
+    return (c.normalize("NFD").charAt(0).toLowerCase().charAt(0)) || c;
+}
+
+/** Trecho de texto de uma página, com sua posição (frações da página, de 0 a 1). */
+interface Corte {
+    inicio: number;
+    fim: number;
+    left: number;
+    top: number;
+    width: number;
+    height: number;
+}
+
+interface PaginaTexto {
+    texto: string;
+    cortes: Corte[];
+}
+
+interface Ocorrencia {
+    pagina: number;
+    inicio: number;
+    fim: number;
+}
+
+/** Junta os trechos da página em um texto só (separados por espaço) e guarda a posição de cada um. */
+function montarTextoPagina(itens: unknown[], base: { width: number; height: number; transform: number[] }): PaginaTexto {
+    let texto = "";
+    const cortes: Corte[] = [];
+    for (const item of itens) {
+        if (!item || typeof item !== "object" || !("str" in item)) {
+            continue;
+        }
+        const it = item as { str: string; transform: number[]; width: number; height: number };
+        if (!it.str) {
+            continue;
+        }
+        const m = pdfjsLib.Util.transform(base.transform, it.transform);
+        const larguraCanvas = it.width * Math.hypot(m[0], m[1]);
+        const alturaCanvas = Math.hypot(m[2], m[3]) || it.height;
+        const inicio = texto.length;
+        for (const ch of it.str) {
+            texto += normalizarCaractere(ch);
+        }
+        cortes.push({
+            inicio,
+            fim: texto.length,
+            left: m[4] / base.width,
+            top: (m[5] - alturaCanvas) / base.height,
+            width: larguraCanvas / base.width,
+            height: alturaCanvas / base.height,
+        });
+        texto += " ";
+    }
+    return { texto, cortes };
+}
+
+/** Retângulos (frações da página) que cobrem o trecho [inicio, fim) do texto da página. */
+function retangulosDoIntervalo(pagina: PaginaTexto, inicio: number, fim: number): Corte[] {
+    const retangulos: Corte[] = [];
+    for (const corte of pagina.cortes) {
+        const tamanho = corte.fim - corte.inicio;
+        if (tamanho <= 0 || corte.fim <= inicio || corte.inicio >= fim) {
+            continue;
+        }
+        const a = Math.max(inicio, corte.inicio) - corte.inicio;
+        const b = Math.min(fim, corte.fim) - corte.inicio;
+        retangulos.push({
+            inicio: 0,
+            fim: 0,
+            left: corte.left + (corte.width * a) / tamanho,
+            top: corte.top,
+            width: (corte.width * (b - a)) / tamanho,
+            height: corte.height,
+        });
+    }
+    return retangulos;
+}
+
 /** Converte base64 (com ou sem prefixo data:) em bytes. */
 function base64ToBytes(input: string): Uint8Array {
     const clean = input.indexOf(",") >= 0 ? input.substring(input.indexOf(",") + 1) : input;
@@ -78,9 +158,10 @@ export class Visual implements IVisual {
     private searchInput: HTMLInputElement;
     private searchBtn: HTMLButtonElement;
     private searchInfo: HTMLSpanElement;
-    private textoPaginas: string[] | null = null;
+    private textoPaginas: PaginaTexto[] | null = null;
+    private overlays: HTMLDivElement[] = [];
     private termoBusca: string = "";
-    private ocorrencias: number[] = [];
+    private ocorrencias: Ocorrencia[] = [];
     private indiceOcorrencia: number = -1;
     private buscaId: number = 0;
     private host: powerbi.extensibility.visual.IVisualHost;
@@ -294,6 +375,7 @@ export class Visual implements IVisual {
 
         // Trocar de aba faz o Power BI chamar update() de novo. Se nada do PDF mudou, não renderiza.
         if (mesmoPdf && chaveRender === this.lastRenderKey && this.pages.childElementCount > 0) {
+            this.posicionarDestaques();
             return;
         }
 
@@ -411,6 +493,7 @@ export class Visual implements IVisual {
         for (const canvas of this.canvases) {
             canvas.style.width = `${this.zoomAtual}%`;
         }
+        this.posicionarDestaques();
         this.updateNav();
     }
 
@@ -453,37 +536,42 @@ export class Visual implements IVisual {
         this.searchInfo.textContent = "Buscando...";
         const alvo = normalizarTexto(termo);
 
-        // O texto de cada página é lido uma única vez por contrato e guardado.
+        // O texto e a posição de cada trecho são lidos uma única vez por contrato e guardados.
         if (this.textoPaginas === null) {
-            const textos: string[] = [];
+            const paginas: PaginaTexto[] = [];
             for (let n = 1; n <= doc.numPages; n++) {
                 const page = await doc.getPage(n);
                 const conteudo = await page.getTextContent();
-                textos.push(normalizarTexto(conteudo.items.map(it => ("str" in it ? it.str : "")).join(" ")));
+                const base = page.getViewport({ scale: 1 });
+                paginas.push(montarTextoPagina(conteudo.items, base));
                 if (id !== this.buscaId) {
                     return; // outra busca começou ou o contrato mudou
                 }
             }
-            this.textoPaginas = textos;
+            this.textoPaginas = paginas;
         }
 
         this.ocorrencias = [];
-        this.textoPaginas.forEach((texto, indice) => {
-            let posicao = texto.indexOf(alvo);
-            while (alvo && posicao >= 0) {
-                this.ocorrencias.push(indice + 1);
-                posicao = texto.indexOf(alvo, posicao + alvo.length);
-            }
-        });
+        if (alvo) {
+            this.textoPaginas.forEach((pagina, indice) => {
+                let posicao = pagina.texto.indexOf(alvo);
+                while (posicao >= 0) {
+                    this.ocorrencias.push({ pagina: indice + 1, inicio: posicao, fim: posicao + alvo.length });
+                    posicao = pagina.texto.indexOf(alvo, posicao + alvo.length);
+                }
+            });
+        }
 
         if (this.ocorrencias.length === 0) {
             this.indiceOcorrencia = -1;
             this.searchInfo.textContent = "Nenhuma ocorrência.";
+            this.desenharDestaques();
             return;
         }
         this.indiceOcorrencia = 0;
-        this.goToPage(this.ocorrencias[0]);
+        this.goToPage(this.ocorrencias[0].pagina);
         this.atualizarInfoBusca();
+        this.desenharDestaques();
     }
 
     private navegarOcorrencia(delta: number): void {
@@ -492,13 +580,51 @@ export class Visual implements IVisual {
             return;
         }
         this.indiceOcorrencia = (this.indiceOcorrencia + delta + total) % total;
-        this.goToPage(this.ocorrencias[this.indiceOcorrencia]);
+        this.goToPage(this.ocorrencias[this.indiceOcorrencia].pagina);
         this.atualizarInfoBusca();
+        this.desenharDestaques();
     }
 
     private atualizarInfoBusca(): void {
         const total = this.ocorrencias.length;
-        this.searchInfo.textContent = `${this.indiceOcorrencia + 1} de ${total} · pág. ${this.ocorrencias[this.indiceOcorrencia]}`;
+        this.searchInfo.textContent = `${this.indiceOcorrencia + 1} de ${total} · pág. ${this.ocorrencias[this.indiceOcorrencia].pagina}`;
+    }
+
+    /** Pinta os destaques de todas as ocorrências; a atual fica em laranja. */
+    private desenharDestaques(): void {
+        for (const camada of this.overlays) {
+            camada.textContent = "";
+        }
+        this.ocorrencias.forEach((ocorrencia, indice) => {
+            const camada = this.overlays[ocorrencia.pagina - 1];
+            const paginaTexto = this.textoPaginas?.[ocorrencia.pagina - 1];
+            if (!camada || !paginaTexto) {
+                return;
+            }
+            for (const retangulo of retangulosDoIntervalo(paginaTexto, ocorrencia.inicio, ocorrencia.fim)) {
+                const div = document.createElement("div");
+                div.className = indice === this.indiceOcorrencia ? "pdf-hl-rect pdf-hl-atual" : "pdf-hl-rect";
+                div.style.left = `${retangulo.left * 100}%`;
+                div.style.top = `${retangulo.top * 100}%`;
+                div.style.width = `${retangulo.width * 100}%`;
+                div.style.height = `${retangulo.height * 100}%`;
+                camada.appendChild(div);
+            }
+        });
+    }
+
+    /** Alinha as camadas de destaque com a área de cada página na tela. */
+    private posicionarDestaques(): void {
+        this.canvases.forEach((canvas, i) => {
+            const camada = this.overlays[i];
+            if (!camada) {
+                return;
+            }
+            camada.style.left = `${canvas.offsetLeft}px`;
+            camada.style.top = `${canvas.offsetTop}px`;
+            camada.style.width = `${canvas.offsetWidth}px`;
+            camada.style.height = `${canvas.offsetHeight}px`;
+        });
     }
 
     private limparBusca(): void {
@@ -508,6 +634,7 @@ export class Visual implements IVisual {
         this.indiceOcorrencia = -1;
         this.textoPaginas = null;
         this.searchInfo.textContent = "";
+        this.desenharDestaques();
     }
 
     private updateCurrentPage(): void {
@@ -544,6 +671,7 @@ export class Visual implements IVisual {
         this.status.textContent = "Carregando PDF...";
         this.pages.textContent = "";
         this.canvases = [];
+        this.overlays = [];
         this.nav.style.display = "none";
 
         try {
@@ -580,6 +708,11 @@ export class Visual implements IVisual {
                 canvas.style.margin = `${this.settings.espacamento}px auto`;
                 this.pages.appendChild(canvas);
                 this.canvases.push(canvas);
+                // Camada de destaque da busca, por cima da página.
+                const camada = document.createElement("div");
+                camada.className = "pdf-hl";
+                this.pages.appendChild(camada);
+                this.overlays.push(camada);
 
                 const context = canvas.getContext("2d");
                 if (context) {
@@ -590,6 +723,8 @@ export class Visual implements IVisual {
             // goToPage rola a área de páginas até a página escolhida, não só atualiza o número.
             this.goToPage(Math.min(Math.max(1, paginaAlvo), Math.max(1, this.canvases.length)));
             this.nav.style.display = this.canvases.length > 1 ? "flex" : "none";
+            this.posicionarDestaques();
+            this.desenharDestaques();
         } catch (err) {
             if (renderId === this.currentRender) {
                 const detail = err instanceof Error ? err.message : String(err);

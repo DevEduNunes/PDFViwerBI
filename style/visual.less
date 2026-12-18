@@ -124,6 +124,22 @@
   white-space: nowrap;
 }
 
+/* Destaques da busca: ficam por cima de cada página e não recebem clique. */
+.pdf-hl {
+  position: absolute;
+  pointer-events: none;
+}
+
+.pdf-hl-rect {
+  position: absolute;
+  background: rgba(255, 214, 0, 0.35);
+  border-radius: 2px;
+}
+
+.pdf-hl-atual {
+  background: rgba(255, 120, 0, 0.5);
+}
+
 .pdf-status {
   color: #ffffff;
   padding: 8px 12px;
