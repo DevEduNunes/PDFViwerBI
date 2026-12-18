@@ -45,6 +45,7 @@ export class Visual implements IVisual {
     private header: HTMLDivElement;
     private titleEl: HTMLSpanElement;
     private exportBtn: HTMLButtonElement;
+    private testBtn: HTMLButtonElement;
     private nav: HTMLDivElement;
     private prevBtn: HTMLButtonElement;
     private nextBtn: HTMLButtonElement;
@@ -145,6 +146,12 @@ export class Visual implements IVisual {
         this.header.appendChild(this.titleEl);
         this.header.appendChild(this.nav);
         this.header.appendChild(this.zoomGroup);
+        this.testBtn = document.createElement("button");
+        this.testBtn.className = "pdf-export";
+        this.testBtn.textContent = "Testar exportação";
+        this.testBtn.title = "Teste: salva um arquivo de texto simples";
+        this.testBtn.addEventListener("click", () => this.testExport());
+        this.header.appendChild(this.testBtn);
         this.header.appendChild(this.exportBtn);
 
         this.status = document.createElement("div");
@@ -273,6 +280,24 @@ export class Visual implements IVisual {
         this.pages.textContent = "";
         this.canvases = [];
         this.nav.style.display = "none";
+    }
+
+    /** Teste de diagnóstico: salva um arquivo de texto simples, sem conteúdo binário. */
+    private testExport(): void {
+        const service = this.host?.downloadService;
+        if (!service) {
+            this.status.textContent = "Teste: este Power BI não tem serviço de download.";
+            return;
+        }
+        const asPromise = <T>(p: unknown): Promise<T> => Promise.resolve(p as PromiseLike<T>);
+        asPromise<boolean>(service.exportVisualsContent("Teste de exportação do visual de PDF.", "teste-exportacao", "txt", "Teste"))
+            .then(saved => {
+                this.status.textContent = saved ? "Teste: arquivo salvo." : "Teste: cancelado.";
+            })
+            .catch((err: unknown) => {
+                const detalhe = err instanceof Error ? err.message : String(err);
+                this.status.textContent = `Teste falhou. Motivo: ${detalhe}`;
+            });
     }
 
     /**
