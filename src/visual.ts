@@ -303,15 +303,17 @@ export class Visual implements IVisual {
                 if (status !== powerbi.PrivilegeStatus.Allowed) {
                     this.status.textContent = status === powerbi.PrivilegeStatus.DisabledByAdmin
                         ? "A exportação está desativada pelo administrador do Power BI."
-                        : "Este Power BI não permite salvar arquivos pelo visual.";
+                        : `Este Power BI não permite salvar arquivos pelo visual. Status: ${String(status)}`;
                     return undefined;
                 }
                 return asPromise<boolean>(service.exportVisualsContent(content, fileName, "pdf", "PDF")).then(saved => {
                     this.status.textContent = saved ? "Arquivo salvo." : "Exportação cancelada.";
                 });
             })
-            .catch(() => {
-                this.status.textContent = "Não foi possível exportar o PDF.";
+            .catch((err: unknown) => {
+                const detalhe = err instanceof Error ? err.message : String(err);
+                this.status.textContent = `Não foi possível exportar o PDF. Motivo: ${detalhe}`;
+                console.error("Erro ao exportar PDF:", err);
             });
     }
 
