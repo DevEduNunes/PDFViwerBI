@@ -55,6 +55,8 @@ export class Visual implements IVisual {
     private pages: HTMLDivElement;
     private canvases: HTMLCanvasElement[] = [];
     private currentPage: number = 1;
+    private lastBase64: string = "";
+    private lastRenderKey: string = "";
     private currentRender: number = 0;
     private settings: VisualSettings = { ...DEFAULT_SETTINGS };
     private currentBytes: Uint8Array | null = null;
@@ -218,7 +220,19 @@ export class Visual implements IVisual {
         }
 
         const base64 = pieces.map(p => p.trecho).join("");
-        this.renderPdf(base64, options.viewport.width);
+        const width = options.viewport.width;
+        const chaveRender = `${width}|${this.settings.zoom}|${this.settings.espacamento}`;
+        const mesmoPdf = base64 === this.lastBase64;
+
+        // Trocar de aba faz o Power BI chamar update() de novo. Se nada do PDF mudou, não renderiza.
+        if (mesmoPdf && chaveRender === this.lastRenderKey && this.pages.childElementCount > 0) {
+            return;
+        }
+
+        this.lastBase64 = base64;
+        this.lastRenderKey = chaveRender;
+        // Mesmo contrato com outro tamanho mantém a página; contrato novo volta para a página 1.
+        this.renderPdf(base64, width, mesmoPdf ? this.currentPage : 1);
     }
 
     public enumerateObjectInstances(options: EnumerateVisualObjectInstancesOptions): VisualObjectInstanceEnumeration {
@@ -370,7 +384,7 @@ export class Visual implements IVisual {
         this.nextBtn.disabled = this.currentPage >= total;
     }
 
-    private async renderPdf(base64: string, width: number): Promise<void> {
+    private async renderPdf(base64: string, width: number, paginaAlvo: number = 1): Promise<void> {
         const renderId = ++this.currentRender;
         this.status.textContent = "Carregando PDF...";
         this.pages.textContent = "";
@@ -417,8 +431,8 @@ export class Visual implements IVisual {
                 }
             }
 
-            this.currentPage = 1;
-            this.updateNav();
+            // goToPage rola a área de páginas até a página escolhida, não só atualiza o número.
+            this.goToPage(Math.min(Math.max(1, paginaAlvo), Math.max(1, this.canvases.length)));
             this.nav.style.display = this.canvases.length > 1 ? "flex" : "none";
         } catch (err) {
             if (renderId === this.currentRender) {

@@ -44,14 +44,16 @@ O visual confere se recebeu todos os pedaços. Se algum estiver faltando, ele mo
 
 ## 🛠️ Consulta no Power Query
 
-A consulta lê todos os PDFs de uma pasta, filtra uma subpasta e divide cada arquivo em pedaços. O código completo está em [`powerquery/PDFs_Partes.pq`](powerquery/PDFs_Partes.pq).
+A consulta lê todos os PDFs de uma pasta (incluindo as subpastas), mantém o nome do contrato e a pasta de origem, e divide cada arquivo em pedaços de 30.000 caracteres em base64. O código completo está em [`powerquery/PDFs_Partes.pq`](powerquery/PDFs_Partes.pq).
 
 Para usar:
 
 1. No Power BI Desktop, vá em **Página Inicial** → **Transformar dados** → **Nova Fonte** → **Consulta em Branco**.
 2. Clique em **Editor Avançado**, apague o conteúdo e cole o código do arquivo.
-3. Troque `C:\CAMINHO\PARA\Contratos\` pela pasta dos seus arquivos e `Dinamo` pelo nome da subpasta (ou remova o filtro `SoPasta` para trazer todas).
+3. Troque `C:\CAMINHO\PARA\Contratos\` pela pasta onde estão os seus PDFs.
 4. Clique em **Concluído** e depois em **Fechar e Aplicar**.
+
+A tabela tem as colunas `Contrato`, `Nome do arquivo`, `Pasta`, `Ordem`, `Trecho` e `Total de pedaços`. No visual, mapeie `Trecho` para **Pedaço do PDF**, `Nome do arquivo` para **Nome do arquivo**, `Ordem` para **Ordem do pedaço** e `Total de pedaços` para **Total de pedaços**.
 
 > Os PDFs ficam dentro do arquivo `.pbix` em base64, então o relatório fica maior conforme o número e o tamanho dos arquivos. Para poucos documentos, isso é tranquilo.
 
