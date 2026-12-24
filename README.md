@@ -19,6 +19,8 @@ A **free and open-source custom visual** that **shows the PDF of each record ins
 
 No license fees, no per-user pricing, and your files never leave the report.
 
+**[Download](https://github.com/DevEduNunes/PDFViwerBI/releases)** · [Project page](https://eduardonunes.dev/pdf-viewer/) · [Quick start](#-quick-start)
+
 ## 📄 What is it?
 
 <p align="center">
@@ -50,10 +52,6 @@ The illustration uses a fictional document. The header shows the file name, page
 | 🧭 Header | File name, with an option to show or hide it |
 | 💾 Export PDF | Asks where to save the original file (depends on an admin permission, see below) |
 | 🔒 No network | No external calls: the PDF reader ships with the visual |
-
-## 🌐 Project page
-
-The project page is published at https://eduardonunes.dev/pdf-viewer/. It is the contents of `docs/` served by an nginx container (`Dockerfile` + `nginx.conf`) on the author's VPS. After changing `docs/`, the deploy is manual in Dokploy.
 
 ## 🚀 Quick start
 
@@ -135,11 +133,12 @@ docs/images/           README illustrations (fictional data)
 .github/workflows/     automatic build and release
 ```
 
-## 🗺️ Next steps
+The project page at https://eduardonunes.dev/pdf-viewer/ is the `docs/` folder served by an nginx container (`Dockerfile` + `nginx.conf`) on the author's VPS. After changing `docs/`, the deploy is manual in Dokploy.
+
+## 🗺️ Roadmap
 
 Ideas that would be welcome, as an issue or pull request:
 
-- Text search inside the PDF
 - Full-screen mode
 - Automated tests for the chunk reader
 - Automatic zoom to fit the page size

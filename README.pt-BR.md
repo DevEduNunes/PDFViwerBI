@@ -19,6 +19,8 @@ Um visual personalizado e gratuito para o Power BI que **mostra o PDF de cada re
 
 Sem taxa de licença, sem cobrança por usuário e sem enviar os seus arquivos para fora do relatório.
 
+**[Baixar](https://github.com/DevEduNunes/PDFViwerBI/releases)** · [Página do projeto](https://eduardonunes.dev/pdf-viewer/) · [Início rápido](#-início-rápido)
+
 ## 📄 O que é isso?
 
 <p align="center">
@@ -51,11 +53,7 @@ A ilustração usa um documento fictício. O visual tem cabeçalho com o nome do
 | 💾 Exportar PDF | Pede para salvar o arquivo original (depende de permissão do administrador, veja abaixo) |
 | 🔒 Sem rede | Nenhuma chamada externa: o leitor de PDF vem junto com o visual |
 
-## 🌐 Página do projeto
-
-A página do projeto fica em https://eduardonunes.dev/pdf-viewer/. Ela é a pasta `docs/` servida por um contêiner nginx (`Dockerfile` + `nginx.conf`) na VPS do autor, via Dokploy. Depois de alterar `docs/`, o deploy é manual no Dokploy.
-
-## 🚀 Como usar
+## 🚀 Início rápido
 
 1. Baixe o arquivo **PdfViewerByDevEduNunes.pbiviz** na página de [Releases](https://github.com/DevEduNunes/PDFViwerBI/releases).
 2. No Power BI Desktop, abra o painel **Visualizações** → **⋯** → **Importar um visual de um arquivo** e escolha o arquivo.
@@ -137,21 +135,22 @@ docs/images/           ilustrações do README (dados fictícios)
 .github/workflows/     build e release automáticos
 ```
 
-## 🗺️ Próximos passos
+A página do projeto em https://eduardonunes.dev/pdf-viewer/ é a pasta `docs/` servida por um contêiner nginx (`Dockerfile` + `nginx.conf`) na VPS do autor, via Dokploy. Depois de alterar `docs/`, o deploy é manual no Dokploy.
+
+## 🗺️ Roadmap
 
 Ideias que seriam bem-vindas, em uma issue ou pull request:
 
-- Busca de texto dentro do PDF
 - Modo de tela cheia
 - Testes automatizados do leitor de pedaços
 - Ajuste automático do zoom ao tamanho da página
 
-## 🤝 Contribuições
+## 🤝 Contribuindo
 
 Contribuições são bem-vindas. Antes de enviar dados reais de clientes ou funcionários, lembre-se de que o repositório é público: use apenas exemplos fictícios.
 
 ## 📄 Licença
 
-[MIT](LICENSE) © DevEduNunes and contributors.
+[MIT](LICENSE) © DevEduNunes e colaboradores.
 
 Este projeto usa o [pdf.js](https://github.com/mozilla/pdf.js) (licença Apache 2.0) e as ferramentas oficiais de visuais do Power BI.
