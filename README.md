@@ -19,9 +19,9 @@ A **free and open-source custom visual** that **shows the PDF of each record ins
 
 No license fees, no per-user pricing, and your files never leave the report.
 
-**[Download](https://github.com/DevEduNunes/PDFViwerBI/releases)** · [Project page](https://eduardonunes.dev/pdf-viewer/) · [Quick start](#-quick-start)
+**[Download](https://github.com/DevEduNunes/PDFViwerBI/releases)** · [Project page](https://eduardonunes.dev/pdf-viewer/) · [Quick start](#quick-start)
 
-## 📄 What is it?
+## What is it?
 
 <p align="center">
   <img src="docs/images/how-it-works.en.svg" alt="PDF files become base64 rows in Power Query, and the visual joins them and draws the pages" width="100%">
@@ -31,7 +31,7 @@ Power BI does not display PDFs natively. This visual receives the file content a
 
 Power BI limits each text cell to 32,766 characters, so each PDF is split into **chunks of up to 30,000 characters**. Each chunk becomes one row of the table, and the visual joins the chunks of the selected record before opening the file.
 
-## 📸 What it looks like
+## What it looks like
 
 <p align="center">
   <img src="docs/images/viewer-mockup.svg" alt="Visual with a header, file name, page navigation, zoom and a sample page" width="80%">
@@ -39,7 +39,7 @@ Power BI limits each text cell to 32,766 characters, so each PDF is split into *
 
 The illustration uses a fictional document. The header shows the file name, page navigation, zoom controls and the page itself.
 
-## ✨ Features
+## Features
 
 | Feature | What it does |
 |---|---|
@@ -53,7 +53,7 @@ The illustration uses a fictional document. The header shows the file name, page
 | 💾 Export PDF | Asks where to save the original file (depends on an admin permission, see below) |
 | 🔒 No network | No external calls: the PDF reader ships with the visual |
 
-## 🚀 Quick start
+## Quick start
 
 1. **Download** `PdfViewerByDevEduNunes.pbiviz` from the [Releases](https://github.com/DevEduNunes/PDFViwerBI/releases) page.
 2. In **Power BI Desktop**: *Visualizations* pane → **⋯** → **Import a visual from a file** and choose the file.
@@ -61,7 +61,7 @@ The illustration uses a fictional document. The header shows the file name, page
 4. Add the visual to the report and drag the fields into the wells.
 5. Pick a record in a slicer: its PDF appears in the visual.
 
-## 🧩 Fields
+## Fields
 
 | Field | Required | What to put there |
 |---|:---:|---|
@@ -72,7 +72,7 @@ The illustration uses a fictional document. The header shows the file name, page
 
 The visual checks that it received every chunk. If any are missing, it shows a message with the number received and the number expected, instead of opening an incomplete PDF.
 
-## 🛠️ Power Query template
+## Power Query template
 
 The query is only a **template**: the repository contains no contracts or sample data. It reads every PDF in a folder (including subfolders), keeps the contract name and source folder, and splits each file into 30,000-character base64 chunks. The full code is in [`powerquery/PDFs_Partes.pq`](powerquery/PDFs_Partes.pq).
 
@@ -87,7 +87,7 @@ The table has the columns `Contrato`, `Nome do arquivo`, `Pasta`, `Ordem`, `Trec
 
 > The PDFs are stored inside the `.pbix` file as base64, so the report grows with the number and size of the files. For a few documents this is fine.
 
-## 🎛️ Formatting
+## Formatting
 
 | Section | Options |
 |---|---|
@@ -97,7 +97,7 @@ The table has the columns `Contrato`, `Nome do arquivo`, `Pasta`, `Ordem`, `Trec
 
 On the visual's toolbar, the − and + controls change the zoom without changing the saved formatting.
 
-## ⚠️ Limits and notes
+## Limits and notes
 
 - Each PDF has to fit in the table: the practical limit is the file size inside the Power BI model.
 - Password-protected files are not opened.
@@ -105,14 +105,14 @@ On the visual's toolbar, the − and + controls change the zoom without changing
 - Exported files are the originals; nothing is edited.
 - **Export PDF** only works when the Power BI administrator allows downloads from custom visuals. When that setting is off, the button shows a message saying export is disabled by the administrator. The visual still shows the PDF; only the download is blocked.
 
-## 🔒 Security & privacy
+## Security & privacy
 
 - The visual runs inside the Power BI sandbox and makes **no network calls**.
 - There is **no telemetry** and no data is sent to third parties.
 - The only file it creates is the PDF you ask to export, saved through Power BI's own download service (an administrator can disable downloads from custom visuals).
 - The content of the PDFs is never executed: it is only drawn as an image of each page.
 
-## 🧑‍💻 Development
+## Development
 
 Requires **Node.js 20.19+**.
 
@@ -135,7 +135,7 @@ docs/images/           README illustrations (fictional data)
 
 The project page at https://eduardonunes.dev/pdf-viewer/ is the `docs/` folder served by an nginx container (`Dockerfile` + `nginx.conf`) on the author's VPS. After changing `docs/`, the deploy is manual in Dokploy.
 
-## 🗺️ Roadmap
+## Roadmap
 
 Ideas that would be welcome, as an issue or pull request:
 
@@ -143,11 +143,11 @@ Ideas that would be welcome, as an issue or pull request:
 - Automated tests for the chunk reader
 - Automatic zoom to fit the page size
 
-## 🤝 Contributing
+## Contributing
 
 Contributions are welcome. Before submitting real customer or employee data, remember that the repository is public: use only fictional examples.
 
-## 📄 License
+## License
 
 [MIT](LICENSE) © DevEduNunes and contributors.
 
