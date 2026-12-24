@@ -1,10 +1,10 @@
-<p align="center">
-  <picture><source media="(max-width: 600px)" srcset="docs/images/banner.en.narrow.svg"><img src="docs/images/banner.svg" alt="PDF Viewer for Power BI — free, open-source PDF viewer" width="100%"></picture>
+<p align="right">
+  <a href="README.pt-BR.md"><img src="docs/images/lang/pt.svg" alt="Português" height="24"></a>
+  <a href="README.md"><img src="docs/images/lang/en-on.svg" alt="English" height="24"></a>
 </p>
 
 <p align="center">
-  <a href="README.pt-BR.md"><img src="docs/images/lang/pt.svg" alt="Português" height="32"></a>
-  <a href="README.md"><img src="docs/images/lang/en-on.svg" alt="English" height="32"></a>
+  <picture><source media="(max-width: 600px)" srcset="docs/images/banner.en.narrow.svg"><img src="docs/images/banner.svg" alt="PDF Viewer for Power BI — free, open-source PDF viewer" width="100%"></picture>
 </p>
 
 <p align="center">
