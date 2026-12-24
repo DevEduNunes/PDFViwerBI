@@ -20,7 +20,7 @@ Um visual personalizado e gratuito para o Power BI que **mostra o PDF de cada re
 
 Sem taxa de licença, sem cobrança por usuário e sem enviar os seus arquivos para fora do relatório.
 
-**[Baixar](https://github.com/DevEduNunes/PDFViwerBI/releases)** · [Página do projeto](https://eduardonunes.dev/pdf-viewer/) · [Início rápido](#início-rápido)
+**[Baixar](https://github.com/DevEduNunes/PDFViwerBI/releases)** · [Página do projeto](https://eduardonunes.dev/pdf-viewer/?lang=pt) · [Início rápido](#início-rápido)
 
 ## O que é isso?
 
@@ -136,7 +136,7 @@ docs/images/           ilustrações do README (dados fictícios)
 .github/workflows/     build e release automáticos
 ```
 
-A página do projeto em https://eduardonunes.dev/pdf-viewer/ é a pasta `docs/` servida por um contêiner nginx (`Dockerfile` + `nginx.conf`) na VPS do autor, via Dokploy. Depois de alterar `docs/`, o deploy é manual no Dokploy.
+A página do projeto em https://eduardonunes.dev/pdf-viewer/?lang=pt é a pasta `docs/` servida por um contêiner nginx (`Dockerfile` + `nginx.conf`) na VPS do autor, via Dokploy. Depois de alterar `docs/`, o deploy é manual no Dokploy.
 
 ## Roadmap
 

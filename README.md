@@ -20,7 +20,7 @@ A **free and open-source custom visual** that **shows the PDF of each record ins
 
 No license fees, no per-user pricing, and your files never leave the report.
 
-**[Download](https://github.com/DevEduNunes/PDFViwerBI/releases)** · [Project page](https://eduardonunes.dev/pdf-viewer/) · [Quick start](#quick-start)
+**[Download](https://github.com/DevEduNunes/PDFViwerBI/releases)** · [Project page](https://eduardonunes.dev/pdf-viewer/?lang=en) · [Quick start](#quick-start)
 
 ## What is it?
 
@@ -134,7 +134,7 @@ docs/images/           README illustrations (fictional data)
 .github/workflows/     automatic build and release
 ```
 
-The project page at https://eduardonunes.dev/pdf-viewer/ is the `docs/` folder served by an nginx container (`Dockerfile` + `nginx.conf`) on the author's VPS. After changing `docs/`, the deploy is manual in Dokploy.
+The project page at https://eduardonunes.dev/pdf-viewer/?lang=en is the `docs/` folder served by an nginx container (`Dockerfile` + `nginx.conf`) on the author's VPS. After changing `docs/`, the deploy is manual in Dokploy.
 
 ## Roadmap
 
