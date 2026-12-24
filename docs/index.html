@@ -41,9 +41,11 @@ header{display:flex;justify-content:space-between;align-items:center;gap:16px;pa
 .brand{display:flex;align-items:center;gap:10px;font-weight:700;text-decoration:none}
 .brand i{width:8px;height:8px;border-radius:50%;background:var(--accent)}
 header nav{display:flex;align-items:center;gap:8px;font-size:15px;font-weight:500}
-header nav a,#lang{min-height:40px;display:inline-flex;align-items:center;padding:0 12px;border-radius:99px;color:var(--ink-2);text-decoration:none}
-#lang{background:none;border:1px solid var(--line);font:inherit;cursor:pointer}
-header nav a:hover,#lang:hover{color:var(--ink)}
+header nav a{min-height:40px;display:inline-flex;align-items:center;padding:0 12px;border-radius:99px;color:var(--ink-2);text-decoration:none}
+.lang-switch{display:inline-flex;flex:none;border:1px solid var(--line);border-radius:99px;overflow:hidden}
+.lang-switch button{min-height:36px;padding:0 12px;border:0;border-radius:0;background:none;color:var(--ink-2);font:600 13px/1 inherit;font-family:inherit;letter-spacing:.06em;cursor:pointer}
+.lang-switch button[aria-pressed=true]{background:#8a5bd8;color:#fff}
+header nav a:hover{color:var(--ink)}
 .hero{text-align:center;padding:56px 0 0;background:radial-gradient(60% 55% at 50% 75%,rgba(232,86,42,.22),transparent 70%)}
 h1{font-size:clamp(38px,7vw,76px);line-height:1.04;letter-spacing:-.035em;font-weight:700;text-wrap:balance;max-width:14em;margin-inline:auto}
 h1 em{font-style:normal;color:var(--accent)}
@@ -145,7 +147,7 @@ ol.num{list-style:none;counter-reset:n;display:grid;gap:14px}
   <a class="brand" href="./"><i></i>PDF Viewer</a>
   <nav>
     <a class="gh" href="https://github.com/DevEduNunes/PDFViwerBI">GitHub</a>
-    <button id="lang" type="button" aria-label="Switch to English">EN</button>
+    <div class="lang-switch" id="lang" role="group" aria-label="Idioma / Language"><button type="button" data-lang="pt" aria-pressed="true">PT</button><button type="button" data-lang="en" aria-pressed="false">EN</button></div>
   </nav>
 </header>
 <main id="conteudo">
@@ -353,8 +355,8 @@ ol.num{list-style:none;counter-reset:n;display:grid;gap:14px}
   const desc = document.querySelector('meta[name="description"]');
   const pt = new Map($$('[data-en]').map(el => [el, el.innerHTML]));
   const meta = {
-    pt: { titulo: document.title, desc: desc.content, lista: 'Como usar', botao: 'Switch to English' },
-    en: { titulo: 'PDF Viewer for Power BI: free visual that shows PDFs inside your report', desc: 'Free, open-source Power BI custom visual that shows the PDF of each record inside the report. No data leaves it.', lista: lista.dataset.enLabel, botao: 'Mudar para português' }
+    pt: { titulo: document.title, desc: desc.content, lista: 'Como usar' },
+    en: { titulo: 'PDF Viewer for Power BI: free visual that shows PDFs inside your report', desc: 'Free, open-source Power BI custom visual that shows the PDF of each record inside the report. No data leaves it.', lista: lista.dataset.enLabel }
   };
   function idioma(lang) {
     const en = lang === 'en';
@@ -367,12 +369,21 @@ ol.num{list-style:none;counter-reset:n;display:grid;gap:14px}
     $$('[data-en-aria]').forEach(el => { el.dataset.ptAria ??= el.getAttribute('aria-label'); el.setAttribute('aria-label', en ? el.dataset.enAria : el.dataset.ptAria); });
     videos.forEach(carregar);
     const c = document.getElementById('copiar'); if (c) c.textContent = en ? 'Copy' : 'Copiar';
-    botao.textContent = en ? 'PT' : 'EN';
-    botao.setAttribute('aria-label', meta[lang].botao);
-    try { localStorage.setItem('idioma', lang); } catch (e) {}
+    botao.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.lang === lang)));
   }
-  botao.addEventListener('click', () => idioma(document.documentElement.lang === 'en' ? 'pt' : 'en'));
-  try { if (localStorage.getItem('idioma') === 'en') idioma('en'); } catch (e) {}
+  botao.addEventListener('click', ev => {
+    const b = ev.target.closest('button[data-lang]');
+    if (!b) return;
+    idioma(b.dataset.lang);
+    try { localStorage.setItem('lang', b.dataset.lang); } catch (e) {}
+  });
+  let saved = null;
+  try {
+    const q = /[?&]lang=(pt|en)\b/.exec(location.search);
+    if (q) localStorage.setItem('lang', q[1]);
+    saved = q ? q[1] : localStorage.getItem('lang') || localStorage.getItem('idioma');
+  } catch (_) {}
+  if ((saved || (/^pt/i.test(navigator.language) ? 'pt' : 'en')) === 'en') idioma('en');
 
   // Copiar a consulta: o texto do bloco é idêntico ao arquivo do repositório.
   const copiar = document.getElementById('copiar'), codigo = document.getElementById('pq');
