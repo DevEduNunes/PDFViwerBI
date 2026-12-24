@@ -3,278 +3,407 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>PDF Viewer para Power BI | Eduardo Nunes</title>
+<title>PDF Viewer para Power BI: visual gratuito que mostra PDFs no relatório</title>
 <meta name="description" content="Visual personalizado e gratuito para o Power BI que mostra o PDF de cada registro dentro do relatório. Código aberto, sem envio de dados.">
 <meta name="author" content="Eduardo Nunes">
-<meta name="theme-color" content="#0c0a12">
+<meta name="theme-color" content="#0a0a10">
 <meta property="og:type" content="website">
 <meta property="og:title" content="PDF Viewer para Power BI">
 <meta property="og:description" content="Mostra o PDF de cada registro dentro do relatório do Power BI. Gratuito e de código aberto.">
-<link rel="icon" href="images/banner.svg">
+<link rel="canonical" href="https://eduardonunes.dev/pdf-viewer/">
+<meta property="og:url" content="https://eduardonunes.dev/pdf-viewer/">
+<meta property="og:locale" content="pt_BR">
+<meta property="og:image" content="https://eduardonunes.dev/pdf-viewer/images/og.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="O visual PDF Viewer mostrando um contrato fictício">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" type="image/png" href="images/icon.png">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"SoftwareApplication","name":"PDF Viewer for Power BI","applicationCategory":"BusinessApplication","operatingSystem":"Power BI Desktop","offers":{"@type":"Offer","price":"0","priceCurrency":"USD"},"license":"https://opensource.org/licenses/MIT","url":"https://eduardonunes.dev/pdf-viewer/","downloadUrl":"https://github.com/DevEduNunes/PDFViwerBI/releases/latest/download/PdfViewerByDevEduNunes.pbiviz","author":{"@type":"Person","name":"Eduardo Nunes"}}</script>
+<script>document.documentElement.classList.add('js')</script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@200;300;400;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700&family=JetBrains+Mono:wght@500&display=swap" rel="stylesheet">
 <style>
-:root{
-  --bg:#0c0a12; --ink:#f3f0fa; --ink-2:#aaa3bd; --ink-3:#6e6880;
-  --accent:#ff8a4c; --accent-2:#ffd3b8; --line:rgba(255,255,255,.1);
-  --font:"Manrope",system-ui,sans-serif; --mono:"JetBrains Mono",ui-monospace,monospace;
-}
-*{box-sizing:border-box;margin:0}
+:root{--bg:#0a0a10;--card:#15121e;--ink:#f3f0fa;--ink-2:#b4adc6;--accent:#ff8a4c;--line:rgba(255,255,255,.1);
+  --font:"Manrope",system-ui,sans-serif;--mono:"JetBrains Mono",ui-monospace,monospace}
+*{box-sizing:border-box;margin:0;padding:0}
 html{scroll-behavior:smooth;background:var(--bg)}
-body{background:var(--bg);color:var(--ink);font:300 16px/1.6 var(--font);overflow-x:hidden;-webkit-font-smoothing:antialiased}
-a{color:inherit;text-decoration:none}
-::selection{background:var(--accent);color:#000}
-:focus-visible{outline:2px solid var(--accent);outline-offset:4px}
-.veil{position:fixed;inset:0;z-index:1;pointer-events:none;background:
-  radial-gradient(ellipse at 50% 115%,rgba(232,86,42,.22),transparent 60%),
-  radial-gradient(ellipse at 80% 10%,rgba(232,86,42,.16),transparent 45%),
-  linear-gradient(180deg,rgba(12,10,18,.6),transparent 25%,transparent 65%,rgba(12,10,18,.7))}
-.hud{position:fixed;z-index:5;font:400 11px var(--mono);letter-spacing:.08em;text-transform:uppercase;color:var(--ink-2)}
-.hud .dot{display:inline-block;width:6px;height:6px;border-radius:50%;background:var(--accent);margin-right:8px;box-shadow:0 0 10px var(--accent);animation:pulse 2s infinite}
-@keyframes pulse{50%{opacity:.3}}
-.hud.tl{top:26px;left:32px;font:600 16px var(--font);letter-spacing:.02em;text-transform:none;color:var(--ink);display:flex;align-items:center}
-.hud.tr{top:20px;right:32px;display:flex;gap:18px;align-items:center}
-.hud.tr a:hover,.hud.tr button:hover{color:var(--ink)}
-.hud.tr .pill{border:1px solid var(--line);padding:8px 14px;border-radius:99px;color:var(--ink);background:rgba(255,255,255,.04);backdrop-filter:blur(8px)}
-.hud.tr .pill:hover{background:var(--accent);border-color:var(--accent);color:#0c0a12}
-.lang{background:none;border:1px solid var(--line);border-radius:99px;color:var(--ink-2);font:inherit;letter-spacing:inherit;text-transform:inherit;padding:8px 12px;cursor:pointer}
-.index{position:fixed;right:32px;top:50%;transform:translateY(-50%);z-index:5;display:grid;gap:10px;text-align:right;font:400 11px var(--mono);letter-spacing:.06em;color:var(--ink-3)}
-.index a{display:flex;justify-content:flex-end;align-items:center;gap:10px;transition:.3s}
-.index a span{opacity:0;transform:translateX(6px);transition:.3s;text-transform:uppercase}
-.index a::after{content:"";width:6px;height:6px;border-radius:50%;border:1px solid var(--ink-3);transition:.3s}
-.index a:hover,.index a.on{color:var(--ink)}
-.index a:hover span,.index a.on span{opacity:1;transform:none}
-.index a.on::after{background:var(--accent);border-color:var(--accent);box-shadow:0 0 12px var(--accent)}
-main{position:relative;z-index:2}
-section{min-height:100vh;padding:120px 8vw 90px;display:flex;flex-direction:column;justify-content:flex-end;position:relative}
-.rev{opacity:0;transform:translateY(40px);filter:blur(8px);transition:opacity 1.1s ease,transform 1.1s cubic-bezier(.2,.7,.2,1),filter 1.1s ease}
-.in .rev{opacity:1;transform:none;filter:none}
-.in .rev:nth-child(2){transition-delay:.12s}.in .rev:nth-child(3){transition-delay:.24s}.in .rev:nth-child(4){transition-delay:.36s}
-.big{font-weight:200;font-size:clamp(50px,10vw,160px);line-height:.94;letter-spacing:-.045em}
-.big em{font-style:normal;background:linear-gradient(180deg,#fff1e6,#ffa366 65%,#e8562a);-webkit-background-clip:text;background-clip:text;color:transparent}
-.mid{font-weight:200;font-size:clamp(38px,6.2vw,96px);line-height:1;letter-spacing:-.04em;max-width:16ch}
-.mid em{font-style:normal;color:var(--accent-2)}
-.tag{font:500 11px var(--mono);letter-spacing:.14em;text-transform:uppercase;color:var(--accent);margin-bottom:26px;display:block}
-.body{max-width:420px;color:var(--ink-2);font-size:15px;line-height:1.7}
-.body b{color:var(--ink);font-weight:400}
-code{font:12px var(--mono);color:var(--accent-2)}
-.hero-row{display:flex;justify-content:space-between;align-items:flex-end;gap:40px;flex-wrap:wrap;margin-top:40px}
-.cta{display:flex;gap:12px;flex-wrap:wrap;align-items:center}
-.btn{display:inline-flex;align-items:center;gap:10px;padding:14px 26px;border-radius:99px;font:600 14px var(--font);transition:.3s;border:1px solid var(--line);background:rgba(255,255,255,.03);backdrop-filter:blur(8px)}
-.btn.fill{background:var(--ink);color:#0c0a12;border-color:var(--ink)}
-.btn.fill:hover{background:var(--accent);border-color:var(--accent);box-shadow:0 0 40px rgba(255,138,76,.5)}
-.btn:not(.fill):hover{border-color:var(--accent);color:var(--accent-2)}
-.small{font:400 11px var(--mono);color:var(--ink-3);letter-spacing:.04em;max-width:380px;margin-top:16px}
-.shots{display:grid;grid-template-columns:1fr 1fr;gap:18px;margin-top:48px;max-width:1100px}
-.shot{margin:0;border:1px solid var(--line);border-radius:18px;padding:8px;background:rgba(255,255,255,.04);backdrop-filter:blur(10px)}
-.shot.wide{grid-column:1/-1}
-.shot img{display:block;width:100%;height:auto;border-radius:12px;background:#fff}
-.shot figcaption{padding:12px 8px 6px;font:400 11px var(--mono);color:var(--ink-3);letter-spacing:.04em}
-.split{display:grid;grid-template-columns:1.2fr 1fr;gap:6vw;align-items:end}
-.rows{border-top:1px solid var(--line);margin-top:48px}
-.row{display:grid;grid-template-columns:70px 1fr 1.4fr;gap:24px;align-items:baseline;padding:22px 0;border-bottom:1px solid var(--line);transition:.35s}
-.row:hover{padding-left:16px;background:linear-gradient(90deg,rgba(255,138,76,.12),transparent)}
-.row i{font:400 11px var(--mono);color:var(--ink-3);font-style:normal}
-.row h3{font-weight:300;font-size:clamp(22px,2.6vw,36px);letter-spacing:-.03em}
-.row p{color:var(--ink-2);font-size:14.5px}
-.fields{display:grid;grid-template-columns:1fr 1fr;gap:0;margin-top:48px;border-top:1px solid var(--line);max-width:900px}
-.field{padding:20px 24px 20px 0;border-bottom:1px solid var(--line)}
-.field i{font:400 11px var(--mono);font-style:normal;letter-spacing:.1em;text-transform:uppercase}
-.field i.req{color:var(--accent)}.field i.opt{color:var(--ink-3)}
-.field h3{font-weight:300;font-size:22px;letter-spacing:-.02em;margin:6px 0 4px}
-.field p{color:var(--ink-2);font-size:14px}
-.steps{display:grid;grid-template-columns:repeat(4,1fr);gap:0;margin-top:56px;border-top:1px solid var(--line)}
-.step{padding:26px 24px 0 0}
-.step i{font:400 11px var(--mono);color:var(--accent);font-style:normal;letter-spacing:.1em}
-.step h3{font-weight:300;font-size:26px;letter-spacing:-.03em;margin:14px 0 10px}
-.step p{color:var(--ink-2);font-size:14px}
-.cols{display:grid;grid-template-columns:1fr 1fr 1fr;gap:5vw;margin-top:48px}
-.cols h3{font:500 11px var(--mono);letter-spacing:.14em;text-transform:uppercase;color:var(--accent);margin-bottom:16px;font-weight:500}
-.cols ul{list-style:none;padding:0;display:grid;gap:10px;color:var(--ink-2);font-size:14.5px}
-.cols li{display:grid;grid-template-columns:20px 1fr}
-.cols li::before{content:"–";color:var(--ink-3)}
-.cols li.todo::before{content:"◦"}
-.chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:40px;max-width:640px}
-.chips span{font:11px var(--mono);color:var(--ink-2);padding:6px 12px;border:1px solid var(--line);border-radius:99px}
-.foot{margin-top:90px;padding-top:26px;border-top:1px solid var(--line);display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap;font:400 11px var(--mono);color:var(--ink-3);letter-spacing:.04em}
-.foot a:hover{color:var(--ink)}
-@media(max-width:900px){
-  .index{display:none}
-  .hud.tr a:not(.pill){display:none}
-  .hud.tl{left:20px}.hud.tr{right:20px}
-  section{padding:110px 22px 70px}
-  .split,.shots,.fields,.cols{grid-template-columns:1fr}
-  .split{gap:30px}
-  .row{grid-template-columns:36px 1fr;gap:6px 14px}.row p{grid-column:2}
-  .steps{grid-template-columns:1fr 1fr}
+body{color:var(--ink);font:400 17px/1.6 var(--font);-webkit-font-smoothing:antialiased}
+a{color:inherit}
+img,video{display:block;max-width:100%;height:auto}
+::selection{background:var(--accent);color:#0c0a12}
+:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+.wrap{width:min(1040px,100% - 40px);margin-inline:auto}
+.skip{position:absolute;left:16px;top:-80px;background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:8px;z-index:2}
+.skip:focus{top:12px}
+header{display:flex;justify-content:space-between;align-items:center;gap:16px;padding:20px 0}
+.brand{display:flex;align-items:center;gap:10px;font-weight:700;text-decoration:none}
+.brand i{width:8px;height:8px;border-radius:50%;background:var(--accent)}
+header nav{display:flex;align-items:center;gap:8px;font-size:15px;font-weight:500}
+header nav a,#lang{min-height:40px;display:inline-flex;align-items:center;padding:0 12px;border-radius:99px;color:var(--ink-2);text-decoration:none}
+#lang{background:none;border:1px solid var(--line);font:inherit;cursor:pointer}
+header nav a:hover,#lang:hover{color:var(--ink)}
+.hero{text-align:center;padding:56px 0 0;background:radial-gradient(60% 55% at 50% 75%,rgba(232,86,42,.22),transparent 70%)}
+h1{font-size:clamp(38px,7vw,76px);line-height:1.04;letter-spacing:-.035em;font-weight:700;text-wrap:balance;max-width:14em;margin-inline:auto}
+h1 em{font-style:normal;color:var(--accent)}
+.lead{color:var(--ink-2);font-size:clamp(17px,2vw,21px);max-width:34em;margin:22px auto 0;text-wrap:balance}
+.cta{display:flex;justify-content:center;flex-wrap:wrap;gap:12px;margin-top:32px}
+.btn{display:inline-flex;align-items:center;min-height:52px;padding:0 28px;border-radius:99px;font-weight:600;font-size:16px;text-decoration:none;border:1px solid var(--line);transition:background .2s,border-color .2s,transform .2s}
+.btn:hover{transform:translateY(-2px);border-color:var(--accent)}
+.btn.fill{background:var(--accent);border-color:var(--accent);color:#140b06}
+.note{font:500 12px/1.7 var(--mono);color:var(--ink-2);margin-top:16px}
+figure.shot{margin-top:56px}
+.shot img{width:100%;border-radius:clamp(10px,1.6vw,18px);border:1px solid var(--line);box-shadow:0 40px 100px -30px rgba(232,86,42,.45)}
+.shot figcaption{margin-top:14px}
+section{padding-top:clamp(88px,12vw,150px)}
+h2{font-size:clamp(30px,4.4vw,46px);line-height:1.1;letter-spacing:-.03em;text-align:center;text-wrap:balance}
+.tabs{display:none}
+.js .tabs{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;margin:36px 0 20px;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:5px}
+.tabs button{display:flex;align-items:center;justify-content:center;gap:10px;min-height:48px;padding:6px 8px;border:0;border-radius:12px;background:none;color:var(--ink-2);font:600 15px/1.25 var(--font);cursor:pointer;transition:background .2s,color .2s}
+.tabs button b{font:500 12px var(--mono);color:var(--accent)}
+.tabs button:hover{color:var(--ink)}
+.tabs button[aria-selected=true]{background:var(--ink);color:var(--bg)}
+.tabs button[aria-selected=true] b{color:#a5400f}
+.panel{margin-top:36px}
+.js .panel{margin-top:0;animation:in .25s ease-out}
+@keyframes in{from{opacity:0}}
+.panel h3{font-size:20px;margin-bottom:14px}
+.js .panel h3{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+.demo{width:100%;aspect-ratio:16/9;border:0;background:var(--bg);
+  -webkit-mask:linear-gradient(90deg,transparent,#000 1.5%,#000 98.5%,transparent),linear-gradient(transparent,#000 1.5%,#000 97%,transparent);-webkit-mask-composite:source-in;
+  mask:linear-gradient(90deg,transparent,#000 1.5%,#000 98.5%,transparent),linear-gradient(transparent,#000 1.5%,#000 97%,transparent);mask-composite:intersect}
+.js .demo{cursor:pointer}
+.under{display:flex;align-items:flex-start;gap:16px;max-width:52em;margin:18px auto 0}
+.cap{flex:1;min-height:3.2em;font-size:clamp(17px,2vw,20px);line-height:1.5}
+.pp{flex:none;width:40px;height:40px;border-radius:50%;border:1px solid var(--line);background:none;color:var(--ink-2);display:grid;place-items:center;cursor:pointer;transition:color .2s,border-color .2s}
+.pp:hover{color:var(--ink);border-color:var(--accent)}
+.pp[hidden]{display:none}
+.pp svg{width:14px;height:14px;fill:currentColor}
+.pp .i-play,.pp.paused .i-pause{display:none}.pp.paused .i-play{display:block}
+.panel .note{margin-top:6px}
+.steps{max-width:44em;margin:20px auto 0}
+.steps summary{font-size:15px;color:var(--ink-2)}
+.steps ol{padding-bottom:22px}
+.panel ol{list-style:none;counter-reset:n;display:grid;gap:14px;margin-top:8px}
+.panel li{counter-increment:n;display:grid;grid-template-columns:28px 1fr;gap:12px}
+.panel li::before{content:counter(n);width:28px;height:28px;border-radius:50%;border:1px solid var(--line);font:500 12px/26px var(--mono);text-align:center;color:var(--accent)}
+.panel .note{max-width:44em;margin:20px auto 0;text-align:center}
+ul.feats{list-style:none;display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin-top:40px}
+.feats li{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:28px 24px}
+.feats h3{font-size:20px;letter-spacing:-.01em;margin-bottom:8px}
+.feats p{color:var(--ink-2);font-size:16px}
+.more{max-width:760px;margin:40px auto 0}
+details{border-bottom:1px solid var(--line)}
+summary{cursor:pointer;list-style:none;display:flex;justify-content:space-between;gap:16px;padding:20px 0;font-weight:600}
+summary::-webkit-details-marker{display:none}
+summary::after{content:"+";color:var(--accent);font-size:22px;line-height:1.2}
+details[open] summary::after{content:"−"}
+details ul{padding:0 0 22px 20px;color:var(--ink-2);display:grid;gap:8px}
+details b{color:var(--ink);font-weight:600}
+footer{margin-top:clamp(88px,12vw,150px);border-top:1px solid var(--line);padding:32px 0 48px;color:var(--ink-2);font-size:14px}
+footer .wrap{display:flex;justify-content:space-between;flex-wrap:wrap;gap:12px}
+footer a{margin-right:16px}
+.col{max-width:820px;margin:36px auto 0}
+#dados .lead{text-align:center}
+.col h3{font-size:20px;margin:48px 0 16px}
+ol.num{list-style:none;counter-reset:n;display:grid;gap:14px}
+.num li{counter-increment:n;display:grid;grid-template-columns:28px 1fr;gap:12px}
+.num li::before{content:counter(n);width:28px;height:28px;border-radius:50%;border:1px solid var(--line);font:500 12px/26px var(--mono);text-align:center;color:var(--accent)}
+.col code,.blocks span{font-family:var(--mono);font-size:.86em;overflow-wrap:anywhere}
+.code{margin-top:28px;background:#110e19;border:1px solid var(--line);border-radius:14px;overflow:hidden}
+.code-top{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:8px 8px 8px 18px;border-bottom:1px solid var(--line);font:500 13px var(--mono);color:var(--ink-2)}
+#copiar{min-height:40px;padding:0 20px;border-radius:99px;border:0;background:var(--accent);color:#140b06;font:600 14px var(--font);cursor:pointer}
+#copiar[hidden]{display:none}
+.code pre{max-height:420px;overflow:auto;padding:18px;tab-size:4}
+.code pre code{font:500 13px/1.7 var(--mono);overflow-wrap:normal;color:#e6e1f2}
+.t-c{color:#948ca9}.t-s{color:#ffc6a1}.t-k{color:var(--accent)}.t-f{color:#9ecbff}.t-n{color:#c3e88d}
+.col .note{margin-top:10px;text-align:right}
+.blocks{display:grid;gap:18px}
+.blocks dt span{color:var(--ink-2);margin-left:8px}
+.blocks dd{color:var(--ink-2)}
+.map{width:100%;border-collapse:collapse;font-size:15px}
+.map th,.map td{text-align:left;padding:12px 12px 12px 0;border-bottom:1px solid var(--line);vertical-align:top}
+.map th{font:500 12px var(--mono);color:var(--ink-2)}
+.map code{color:var(--accent)}
+.tip{margin-top:20px;color:var(--ink-2);font-size:15px}
+@media(max-width:720px){
+  .code pre{padding:14px}.code pre code{font-size:12px}
+  ul.feats{grid-template-columns:1fr}
+  .tabs button{flex-direction:column;gap:2px;font-size:13px}
+  .gh{display:none!important}
+  .js .demo{aspect-ratio:4/5;width:calc(100% + 24px);max-width:none;margin-inline:-12px}
+  .cap{min-height:4.6em}
+  .hero{padding-top:32px}
 }
-@media(max-width:520px){.steps{grid-template-columns:1fr}}
-@media(prefers-reduced-motion:reduce){.rev{transition:none;opacity:1;transform:none;filter:none}.hud .dot{animation:none}html{scroll-behavior:auto}}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}*{animation:none!important;transition:none!important}.btn:hover{transform:none}}
 </style>
 </head>
 <body>
-<div class="veil"></div>
-<a class="hud tl" href="#s0"><span class="dot"></span>PDF Viewer</a>
-<div class="hud tr">
-  <a href="https://github.com/DevEduNunes/PDFViwerBI" data-en="GitHub">GitHub</a>
-  <button class="lang" id="lang" type="button" aria-label="Language">EN</button>
-  <a class="pill" href="https://github.com/DevEduNunes/PDFViwerBI/releases/latest" data-pt="Baixar" data-en="Download">Baixar</a>
-</div>
-<nav class="index" aria-label="Seções">
-  <a href="#s0" class="on"><span data-pt="Início" data-en="Home">Início</span><b>00</b></a>
-  <a href="#s1"><span data-pt="Recursos" data-en="Features">Recursos</span><b>01</b></a>
-  <a href="#s2"><span data-pt="Telas" data-en="Screens">Telas</span><b>02</b></a>
-  <a href="#s3"><span data-pt="Dados" data-en="Data">Dados</span><b>03</b></a>
-  <a href="#s4"><span data-pt="Instalar" data-en="Install">Instalar</span><b>04</b></a>
-  <a href="#s5"><span data-pt="Privacidade" data-en="Privacy">Privacidade</span><b>05</b></a>
-  <a href="#s6"><span data-pt="Baixar" data-en="Download">Baixar</span><b>06</b></a>
-</nav>
-<main>
+<a class="skip" href="#conteudo" data-en="Skip to content">Pular para o conteúdo</a>
+<header class="wrap">
+  <a class="brand" href="./"><i></i>PDF Viewer</a>
+  <nav>
+    <a class="gh" href="https://github.com/DevEduNunes/PDFViwerBI">GitHub</a>
+    <button id="lang" type="button" aria-label="Switch to English">EN</button>
+  </nav>
+</header>
+<main id="conteudo">
 
-<section id="s0" class="in">
-  <span class="tag rev" data-pt="Visual personalizado para Power BI · gratuito · código aberto" data-en="Custom visual for Power BI · free · open source">Visual personalizado para Power BI · gratuito · código aberto</span>
-  <h1 class="big rev"><span data-pt="O PDF de cada registro," data-en="The PDF of each record,">O PDF de cada registro,</span><br><em data-pt="dentro do Power BI." data-en="inside Power BI.">dentro do Power BI.</em></h1>
-  <div class="hero-row rev">
-    <div>
-      <p class="body" data-pt="Um contrato, uma nota ou qualquer PDF aparece ao selecionar um registro. Basta uma tabela com o arquivo em base64. <b>Sem taxa de licença e sem enviar os arquivos para fora do relatório.</b>" data-en="A contract, an invoice or any PDF appears when you select a record. You only need a table with the file in base64. <b>No license fees, and no files leave your report.</b>">Um contrato, uma nota ou qualquer PDF aparece ao selecionar um registro. Basta uma tabela com o arquivo em base64. <b>Sem taxa de licença e sem enviar os arquivos para fora do relatório.</b></p>
-      <div class="cta" style="margin-top:28px">
-        <a class="btn fill" href="https://github.com/DevEduNunes/PDFViwerBI/releases/latest" data-pt="Baixar o .pbiviz" data-en="Download the .pbiviz">Baixar o .pbiviz</a>
-        <a class="btn" href="https://github.com/DevEduNunes/PDFViwerBI" data-en="GitHub" data-pt="GitHub">GitHub</a>
-      </div>
-      <p class="small" data-pt="Licença MIT · v1.1.16 · funciona no Power BI Desktop." data-en="MIT license · v1.1.16 · works in Power BI Desktop.">Licença MIT · v1.1.16 · funciona no Power BI Desktop.</p>
-    </div>
-  </div>
-</section>
-
-<section id="s1">
-  <span class="tag rev" data-pt="01 · Recursos" data-en="01 · Features">01 · Recursos</span>
-  <h2 class="mid rev"><span data-pt="Feito para" data-en="Built for">Feito para</span> <em data-pt="relatórios reais." data-en="real reports.">relatórios reais.</em></h2>
-  <div class="rows rev">
-    <div class="row"><i>01</i><h3 data-pt="Leitura contínua" data-en="Continuous reading">Leitura contínua</h3><p data-pt="Todas as páginas em sequência, com rolagem suave e zoom de 50% a 300%." data-en="All pages in sequence, with smooth scrolling and zoom from 50% to 300%.">Todas as páginas em sequência, com rolagem suave e zoom de 50% a 300%.</p></div>
-    <div class="row"><i>02</i><h3 data-pt="Navegação" data-en="Navigation">Navegação</h3><p data-pt="Anterior, próxima e campo para digitar o número da página. Ao trocar de aba, o PDF volta para a última página vista." data-en="Previous, next and a field to type the page number. When you switch tabs, the PDF returns to the last page you viewed.">Anterior, próxima e campo para digitar o número da página. Ao trocar de aba, o PDF volta para a última página vista.</p></div>
-    <div class="row"><i>03</i><h3 data-pt="Busca no texto" data-en="Text search">Busca no texto</h3><p data-pt="Procure uma palavra no PDF, destaque as ocorrências e pule entre elas, com a contagem de resultados." data-en="Search a word in the PDF, highlight the matches and jump between them, with a result count.">Procure uma palavra no PDF, destaque as ocorrências e pule entre elas, com a contagem de resultados.</p></div>
-    <div class="row"><i>04</i><h3 data-pt="Formatação" data-en="Formatting">Formatação</h3><p data-pt="Escala inicial, espaçamento entre páginas, cor de fundo e cabeçalho com nome do arquivo." data-en="Initial scale, spacing between pages, background color and a header with the file name.">Escala inicial, espaçamento entre páginas, cor de fundo e cabeçalho com nome do arquivo.</p></div>
-    <div class="row"><i>05</i><h3 data-pt="Conferência" data-en="Completeness check">Conferência</h3><p data-pt="Se algum pedaço do arquivo faltar, o visual mostra quantos chegaram em vez de abrir um PDF quebrado." data-en="If any chunk of the file is missing, the visual shows how many arrived instead of opening a broken PDF.">Se algum pedaço do arquivo faltar, o visual mostra quantos chegaram em vez de abrir um PDF quebrado.</p></div>
-    <div class="row"><i>06</i><h3 data-pt="Sem rede" data-en="No network">Sem rede</h3><p data-pt="Nenhuma chamada externa: o leitor de PDF (pdf.js) vem junto com o visual." data-en="No external calls: the PDF reader (pdf.js) ships with the visual.">Nenhuma chamada externa: o leitor de PDF (pdf.js) vem junto com o visual.</p></div>
-  </div>
-</section>
-
-<section id="s2">
-  <span class="tag rev" data-pt="02 · Telas" data-en="02 · Screens">02 · Telas</span>
-  <h2 class="mid rev"><span data-pt="Veja como" data-en="See how">Veja como</span> <em data-pt="funciona." data-en="it works.">funciona.</em></h2>
-  <div class="shots rev">
-    <figure class="shot wide"><img src="images/viewer-mockup.svg" alt="Visual com cabeçalho, navegação, zoom e uma página de exemplo" data-pt-alt="Visual com cabeçalho, navegação, zoom e uma página de exemplo" data-en-alt="Visual with header, navigation, zoom and a sample page" loading="lazy"><figcaption data-pt="Visual com cabeçalho, navegação e zoom (documento fictício)" data-en="Visual with header, navigation and zoom (fictional document)">Visual com cabeçalho, navegação e zoom (documento fictício)</figcaption></figure>
-    <figure class="shot wide"><img src="images/how-it-works.pt-BR.svg" alt="Arquivos PDF viram linhas de base64 no Power Query e o visual junta e desenha as páginas" data-pt-alt="Arquivos PDF viram linhas de base64 no Power Query e o visual junta e desenha as páginas" data-en-alt="PDF files become base64 rows in Power Query, and the visual joins them and draws the pages" data-pt-src="images/how-it-works.pt-BR.svg" data-en-src="images/how-it-works.en.svg" loading="lazy"><figcaption data-pt="Do arquivo ao relatório" data-en="From the file to the report">Do arquivo ao relatório</figcaption></figure>
-  </div>
-</section>
-
-<section id="s3">
-  <span class="tag rev" data-pt="03 · Dados" data-en="03 · Data">03 · Dados</span>
-  <h2 class="mid rev"><span data-pt="Uma tabela" data-en="One table">Uma tabela</span> <em data-pt="com pedaços." data-en="with chunks.">com pedaços.</em></h2>
-  <p class="body rev" style="margin-top:22px" data-pt="O Power BI limita cada célula a 32.766 caracteres. Por isso, cada PDF vira linhas de até 30.000 caracteres, e o visual junta as linhas na ordem certa." data-en="Power BI limits each cell to 32,766 characters. So each PDF becomes rows of up to 30,000 characters, and the visual joins them in the right order.">O Power BI limita cada célula a 32.766 caracteres. Por isso, cada PDF vira linhas de até 30.000 caracteres, e o visual junta as linhas na ordem certa.</p>
-  <div class="fields rev">
-    <div class="field"><i class="req" data-pt="Obrigatório" data-en="Required">Obrigatório</i><h3>Trecho</h3><p data-pt="Pedaço do PDF em base64 (até 30.000 caracteres)." data-en="Chunk of the PDF in base64 (up to 30,000 characters).">Pedaço do PDF em base64 (até 30.000 caracteres).</p></div>
-    <div class="field"><i class="req" data-pt="Obrigatório" data-en="Required">Obrigatório</i><h3>Ordem</h3><p data-pt="Posição do pedaço: 1, 2, 3…" data-en="Position of the chunk: 1, 2, 3…">Posição do pedaço: 1, 2, 3…</p></div>
-    <div class="field"><i class="req" data-pt="Obrigatório" data-en="Required">Obrigatório</i><h3>Total de pedaços</h3><p data-pt="Quantos pedaços o arquivo tem." data-en="How many chunks the file has.">Quantos pedaços o arquivo tem.</p></div>
-    <div class="field"><i class="opt" data-pt="Opcional" data-en="Optional">Opcional</i><h3>Nome do arquivo</h3><p data-pt="Exibido no cabeçalho do visual." data-en="Shown in the visual's header.">Exibido no cabeçalho do visual.</p></div>
-  </div>
-</section>
-
-<section id="s4">
-  <span class="tag rev" data-pt="04 · Instalar" data-en="04 · Install">04 · Instalar</span>
-  <h2 class="mid rev"><span data-pt="Pronto em" data-en="Ready in">Pronto em</span> <em data-pt="quatro passos." data-en="four steps.">quatro passos.</em></h2>
-  <div class="steps rev">
-    <div class="step"><i>01</i><h3 data-pt="Baixe" data-en="Download">Baixe</h3><p data-pt="Pegue o PdfViewerByDevEduNunes.pbiviz na página de Releases." data-en="Get PdfViewerByDevEduNunes.pbiviz from the Releases page.">Pegue o <code>PdfViewerByDevEduNunes.pbiviz</code> na página de Releases.</p></div>
-    <div class="step"><i>02</i><h3 data-pt="Importe" data-en="Import">Importe</h3><p data-pt="No Power BI Desktop: Visualizações, ⋯, Importar um visual de um arquivo." data-en="In Power BI Desktop: Visualizations, ⋯, Import a visual from a file.">No Power BI Desktop: Visualizações, ⋯, Importar um visual de um arquivo.</p></div>
-    <div class="step"><i>03</i><h3 data-pt="Prepare os dados" data-en="Prepare the data">Prepare os dados</h3><p data-pt="Use a consulta modelo do Power Query (pasta powerquery do repositório)." data-en="Use the Power Query template (powerquery folder of the repository).">Use a consulta modelo do Power Query (pasta <code>powerquery</code> do repositório).</p></div>
-    <div class="step"><i>04</i><h3 data-pt="Mapeie" data-en="Map fields">Mapeie</h3><p data-pt="Arraste Trecho, Ordem e Total de pedaços. Escolha um registro em um segmentador." data-en="Drag Trecho, Ordem and Total de pedaços. Pick a record in a slicer.">Arraste Trecho, Ordem e Total de pedaços. Escolha um registro em um segmentador.</p></div>
-  </div>
-</section>
-
-<section id="s5">
-  <span class="tag rev" data-pt="05 · Privacidade e limites" data-en="05 · Privacy &amp; limits">05 · Privacidade e limites</span>
-  <h2 class="mid rev"><span data-pt="Seus arquivos" data-en="Your files">Seus arquivos</span> <em data-pt="ficam seus." data-en="stay yours.">ficam seus.</em></h2>
-  <div class="cols rev">
-    <div>
-      <h3 data-pt="Segurança" data-en="Security">Segurança</h3>
-      <ul>
-        <li data-pt="Roda dentro do sandbox do Power BI, sem telemetria e sem chamadas de rede próprias." data-en="Runs inside the Power BI sandbox, with no telemetry and no network calls of its own.">Roda dentro do sandbox do Power BI, sem telemetria e sem chamadas de rede próprias.</li>
-        <li data-pt="O conteúdo do PDF é só desenhado na tela. Nunca é executado." data-en="PDF content is only drawn on screen. It is never executed.">O conteúdo do PDF é só desenhado na tela. Nunca é executado.</li>
-        <li data-pt="Exportar PDF depende de o administrador permitir downloads de visuais personalizados." data-en="Export PDF depends on the administrator allowing downloads from custom visuals.">Exportar PDF depende de o administrador permitir downloads de visuais personalizados.</li>
-      </ul>
-    </div>
-    <div>
-      <h3 data-pt="Limites" data-en="Limits">Limites</h3>
-      <ul>
-        <li data-pt="Arquivos protegidos por senha não são abertos." data-en="Password-protected files are not opened.">Arquivos protegidos por senha não são abertos.</li>
-        <li data-pt="PDFs com centenas de páginas demoram a aparecer." data-en="PDFs with hundreds of pages take a while to appear.">PDFs com centenas de páginas demoram a aparecer.</li>
-        <li data-pt="A busca pula para a página, mas não destaca o texto em PDFs escaneados." data-en="Search jumps to the page, but scanned PDFs have no text to highlight.">A busca pula para a página, mas não destaca o texto em PDFs escaneados.</li>
-      </ul>
-    </div>
-    <div>
-      <h3 data-pt="Próximos passos" data-en="Next steps">Próximos passos</h3>
-      <ul>
-        <li class="todo" data-pt="Modo de tela cheia" data-en="Full-screen mode">Modo de tela cheia</li>
-        <li class="todo" data-pt="Ajuste automático do zoom à página" data-en="Automatic zoom to fit the page">Ajuste automático do zoom à página</li>
-        <li class="todo" data-pt="Testes automatizados do leitor de pedaços" data-en="Automated tests for the chunk reader">Testes automatizados do leitor de pedaços</li>
-      </ul>
-    </div>
-  </div>
-  <div class="chips rev"><span>TypeScript</span><span>pdf.js</span><span>Power BI visuals tools</span><span>Node.js 20+</span><span>GitHub Actions</span></div>
-</section>
-
-<section id="s6">
-  <span class="tag rev" data-pt="06 · Baixar" data-en="06 · Download">06 · Baixar</span>
-  <h2 class="big rev"><span data-pt="Veja o PDF" data-en="See the PDF">Veja o PDF</span><br><em data-pt="no seu relatório." data-en="in your report.">no seu relatório.</em></h2>
-  <div class="hero-row rev">
+<div class="hero">
+  <div class="wrap">
+    <h1><span data-en="The PDF of each record,">O PDF de cada registro,</span> <em data-en="inside Power BI.">dentro do Power BI.</em></h1>
+    <p class="lead" data-en="A free, open-source visual: select a record and its document appears in the report.">Um visual gratuito e de código aberto: selecione um registro e o documento aparece no relatório.</p>
     <div class="cta">
-      <a class="btn fill" href="https://github.com/DevEduNunes/PDFViwerBI/releases/latest" data-pt="Baixar o visual" data-en="Download the visual">Baixar o visual</a>
-      <a class="btn" href="https://github.com/DevEduNunes/PDFViwerBI/issues" data-pt="Abrir uma issue" data-en="Open an issue">Abrir uma issue</a>
+      <a class="btn fill" href="https://github.com/DevEduNunes/PDFViwerBI/releases/latest/download/PdfViewerByDevEduNunes.pbiviz" data-en="Download the .pbiviz">Baixar o .pbiviz</a>
+      <a class="btn" href="#como-usar" data-en="See how to use it">Ver como usar</a>
     </div>
-    <p class="body" data-pt="Gratuito, licença MIT. Contribuições são bem-vindas: veja o README do repositório." data-en="Free, MIT licensed. Contributions are welcome: see the repository README.">Gratuito, licença MIT. Contribuições são bem-vindas: veja o README do repositório.</p>
+    <figure class="shot">
+      <picture><source media="(max-width:600px)" srcset="images/visual-mobile.webp" width="780" height="840"><img src="images/visual.webp" width="1536" height="864" fetchpriority="high" alt="O visual mostrando um contrato fictício ao lado de um segmentador" data-en-alt="The visual showing a fictional contract next to a slicer"></picture>
+      <figcaption class="note" data-en="Real visual with a fictional contract; the slicer beside it is illustrative.">Visual real com contrato fictício; o segmentador ao lado é ilustrativo.</figcaption>
+    </figure>
   </div>
-  <div class="foot">
-    <span>© DevEduNunes and contributors</span>
-    <span><a href="https://github.com/DevEduNunes/PDFViwerBI">GitHub</a> · <a href="https://mozilla.github.io/pdf.js/">pdf.js</a> · <a href="https://github.com/microsoft/powerbi-visuals-tools">Power BI visuals tools</a> · <a href="https://eduardonunes.dev">eduardonunes.dev</a></span>
+</div>
+
+<section id="como-usar" class="wrap">
+  <h2 data-en="From PDF to report in three steps">Do PDF ao relatório em três etapas</h2>
+  <div class="tabs" role="tablist" aria-label="Como usar" data-en-label="How to use">
+    <button type="button" role="tab" id="tab0" aria-controls="p0" aria-selected="true" tabindex="0"><b>1</b><span data-en="Prepare the data">Preparar os dados</span></button>
+    <button type="button" role="tab" id="tab1" aria-controls="p1" aria-selected="false" tabindex="-1"><b>2</b><span data-en="Install the visual">Instalar o visual</span></button>
+    <button type="button" role="tab" id="tab2" aria-controls="p2" aria-selected="false" tabindex="-1"><b>3</b><span data-en="Use it in a report">Usar no relatório</span></button>
+  </div>
+  <div class="panel" id="p0" role="tabpanel" aria-labelledby="tab0">
+    <h3 data-en="Prepare the data">Preparar os dados</h3>
+    <video class="demo" controls muted loop playsinline disablepictureinpicture preload="none" width="1280" height="720" data-video="videos/1-preparar-dados" poster="videos/1-preparar-dados.pt.jpg" src="videos/1-preparar-dados.pt.mp4" aria-label="Preparar os dados" data-en-aria="Prepare the data"></video>
+    <div class="under"><p class="cap"></p><button class="pp paused" type="button" aria-label="Reproduzir" hidden><svg class="i-pause" viewBox="0 0 14 14" aria-hidden="true"><path d="M2 1h3.5v12H2zM8.5 1H12v12H8.5z"/></svg><svg class="i-play" viewBox="0 0 14 14" aria-hidden="true"><path d="M2.5 1 13 7 2.5 13z"/></svg></button></div>
+    <p class="note" data-en="Illustrative animation: the Power BI interface and the path of the file are representations. The query code is the real one and the PDFs are fictional.">Animação ilustrativa: a interface do Power BI e o caminho do arquivo são representações. O código da consulta é o real e os PDFs são fictícios.</p>
+    <details class="steps"><summary data-en="Read the steps">Ver o passo a passo</summary><ol>
+      <li data-en="<span>Put your PDFs in one folder.</span>"><span>Coloque os PDFs em uma pasta.</span></li>
+      <li data-en="<span>In Power BI Desktop: Home → Transform data → New Source → Blank Query.</span>"><span>No Power BI Desktop: Página Inicial → Transformar dados → Nova Fonte → Consulta em Branco.</span></li>
+      <li data-en="<span>In the Advanced Editor, paste the <a href=&quot;#dados&quot;>template query</a> and change the folder path.</span>"><span>No Editor Avançado, cole a <a href="#dados">consulta modelo</a> e troque o caminho da pasta.</span></li>
+      <li data-en="<span>Done → Close &amp;amp; Apply.</span>"><span>Concluído → Fechar e Aplicar.</span></li>
+    </ol></details>
+  </div>
+  <div class="panel" id="p1" role="tabpanel" aria-labelledby="tab1">
+    <h3 data-en="Install the visual">Instalar o visual</h3>
+    <video class="demo" controls muted loop playsinline disablepictureinpicture preload="none" width="1280" height="720" data-video="videos/2-instalar-configurar" poster="videos/2-instalar-configurar.pt.jpg" src="videos/2-instalar-configurar.pt.mp4" aria-label="Instalar o visual" data-en-aria="Install the visual"></video>
+    <div class="under"><p class="cap"></p><button class="pp paused" type="button" aria-label="Reproduzir" hidden><svg class="i-pause" viewBox="0 0 14 14" aria-hidden="true"><path d="M2 1h3.5v12H2zM8.5 1H12v12H8.5z"/></svg><svg class="i-play" viewBox="0 0 14 14" aria-hidden="true"><path d="M2.5 1 13 7 2.5 13z"/></svg></button></div>
+    <p class="note" data-en="The Releases page and the Power BI interface are illustrative; the visual runs the real code, with fictional data. The sample PDF has a dark background on purpose: the visual shows the document as it is, over the background color chosen in the format pane.">A página de Releases e a interface do Power BI são ilustrativas; o visual roda o código real, com dados fictícios. O PDF de exemplo tem fundo escuro de propósito: o visual mostra o documento como ele é, sobre a cor de fundo escolhida na formatação.</p>
+    <details class="steps"><summary data-en="Read the steps">Ver o passo a passo</summary><ol>
+      <li data-en="<span>Download the <a href=&quot;https://github.com/DevEduNunes/PDFViwerBI/releases/latest/download/PdfViewerByDevEduNunes.pbiviz&quot;>.pbiviz file</a>.</span>"><span>Baixe o <a href="https://github.com/DevEduNunes/PDFViwerBI/releases/latest/download/PdfViewerByDevEduNunes.pbiviz">arquivo .pbiviz</a>.</span></li>
+      <li data-en="<span>In the Visualizations pane: ⋯ → Import a visual from a file.</span>"><span>No painel Visualizações: ⋯ → Importar um visual de um arquivo.</span></li>
+      <li data-en="<span>Add the visual and drag in Trecho, Nome do arquivo, Ordem and Total de pedaços.</span>"><span>Adicione o visual e arraste Trecho, Nome do arquivo, Ordem e Total de pedaços.</span></li>
+      <li data-en="<span>Create a slicer with the Contrato column.</span>"><span>Crie um segmentador com a coluna Contrato.</span></li>
+    </ol></details>
+  </div>
+  <div class="panel" id="p2" role="tabpanel" aria-labelledby="tab2">
+    <h3 data-en="Use it in a report">Usar no relatório</h3>
+    <video class="demo" controls muted loop playsinline disablepictureinpicture preload="none" width="1280" height="720" data-video="videos/3-usar" poster="videos/3-usar.pt.jpg" src="videos/3-usar.pt.mp4" aria-label="Usar no relatório" data-en-aria="Use it in a report"></video>
+    <div class="under"><p class="cap"></p><button class="pp paused" type="button" aria-label="Reproduzir" hidden><svg class="i-pause" viewBox="0 0 14 14" aria-hidden="true"><path d="M2 1h3.5v12H2zM8.5 1H12v12H8.5z"/></svg><svg class="i-play" viewBox="0 0 14 14" aria-hidden="true"><path d="M2.5 1 13 7 2.5 13z"/></svg></button></div>
+    <p class="note" data-en="The visual is the real code running; the Power BI around it is illustrative. Fictional data. The sample PDF has a dark background on purpose: the visual shows the document as it is, over the background color chosen in the format pane.">O visual é o código real rodando; o Power BI em volta é ilustrativo. Dados fictícios. O PDF de exemplo tem fundo escuro de propósito: o visual mostra o documento como ele é, sobre a cor de fundo escolhida na formatação.</p>
+    <details class="steps"><summary data-en="Read the steps">Ver o passo a passo</summary><ol>
+      <li data-en="<span>Pick a record in the slicer: its PDF appears.</span>"><span>Escolha um registro no segmentador: o PDF aparece.</span></li>
+      <li data-en="<span>Scroll through the pages or type a page number.</span>"><span>Role as páginas ou digite o número da página.</span></li>
+      <li data-en="<span>Search a word to go to the pages where it appears.</span>"><span>Busque uma palavra para ir às páginas onde ela aparece.</span></li>
+      <li data-en="<span>Adjust the zoom with −, + and Ajustar (fit).</span>"><span>Ajuste o zoom com −, + e Ajustar.</span></li>
+    </ol></details>
   </div>
 </section>
 
+<section id="dados" class="wrap">
+  <h2 data-en="Prepare your data">Prepare seus dados</h2>
+  <p class="lead" data-en="Power BI does not open PDFs directly. This Power Query query reads a folder and turns each file into the table the visual understands.">O Power BI não abre PDF direto. Esta consulta do Power Query lê uma pasta e transforma cada arquivo na tabela que o visual entende.</p>
+  <div class="col">
+    <ol class="num">
+      <li data-en="<span>In Power BI Desktop: <b>Home → Transform data → New Source → Blank Query</b>.</span>"><span>No Power BI Desktop: <b>Página Inicial → Transformar dados → Nova Fonte → Consulta em Branco</b>.</span></li>
+      <li data-en="<span>Open the <b>Advanced Editor</b>, delete what is there and paste the code below.</span>"><span>Abra o <b>Editor Avançado</b>, apague o que estiver lá e cole o código abaixo.</span></li>
+      <li data-en="<span>Change only <code>C:\CAMINHO\PARA\Contratos\</code> to your folder. Example: <code>C:\Exemplo\Contratos\</code>.</span>"><span>Troque só <code>C:\CAMINHO\PARA\Contratos\</code> pela sua pasta. Exemplo: <code>C:\Exemplo\Contratos\</code>.</span></li>
+      <li data-en="<span>Click <b>Done</b>, then <b>Close &amp;amp; Apply</b>.</span>"><span>Clique em <b>Concluído</b> e depois em <b>Fechar e Aplicar</b>.</span></li>
+    </ol>
+    <div class="code">
+      <div class="code-top"><span>PDFs_Partes.pq</span><button type="button" id="copiar" hidden aria-live="polite">Copiar</button></div>
+      <pre tabindex="0" aria-label="Código Power Query" data-en-aria="Power Query code"><code id="pq"><span class="t-c">// Consulta "PDFs Contratos": gera uma linha por pedaço (até 30.000 caracteres) de cada PDF.</span>
+<span class="t-c">// Troque o caminho abaixo pela pasta onde estão os seus contratos.</span>
+<span class="t-k">let</span>
+    CaminhoPDFs = <span class="t-s">"C:\CAMINHO\PARA\Contratos\"</span>,
+    TamanhoPedaco = <span class="t-n">30000</span>,
+    Origem = <span class="t-f">Folder.Files</span>(CaminhoPDFs),
+    SoPdf = <span class="t-f">Table.SelectRows</span>(Origem, <span class="t-k">each</span> <span class="t-f">Text.Lower</span>([Extension]) = <span class="t-s">".pdf"</span>),
+    Colunas = <span class="t-f">Table.SelectColumns</span>(SoPdf, {<span class="t-s">"Folder Path"</span>, <span class="t-s">"Name"</span>, <span class="t-s">"Content"</span>}),
+    Renomeadas = <span class="t-f">Table.RenameColumns</span>(Colunas, {{<span class="t-s">"Folder Path"</span>, <span class="t-s">"Caminho"</span>}, {<span class="t-s">"Name"</span>, <span class="t-s">"Nome do arquivo"</span>}}),
+    ComPasta = <span class="t-f">Table.AddColumn</span>(Renomeadas, <span class="t-s">"Pasta"</span>, <span class="t-k">each</span> <span class="t-f">List.Last</span>(<span class="t-f">Text.Split</span>(<span class="t-f">Text.TrimEnd</span>([Caminho], <span class="t-s">"\"</span>), <span class="t-s">"\"</span>)), <span class="t-k">type</span> text),
+    ComContrato = <span class="t-f">Table.AddColumn</span>(ComPasta, <span class="t-s">"Contrato"</span>, <span class="t-k">each</span> <span class="t-f">Text.Start</span>([Nome do arquivo], <span class="t-f">Text.Length</span>([Nome do arquivo]) - <span class="t-n">4</span>), <span class="t-k">type</span> text),
+    ComBase64 = <span class="t-f">Table.AddColumn</span>(ComContrato, <span class="t-s">"Base64"</span>, <span class="t-k">each</span> <span class="t-f">Binary.ToText</span>([Content], <span class="t-f">BinaryEncoding.Base64</span>), <span class="t-k">type</span> text),
+    ComTotal = <span class="t-f">Table.AddColumn</span>(ComBase64, <span class="t-s">"Total de pedaços"</span>, <span class="t-k">each</span> <span class="t-f">Number.RoundUp</span>(<span class="t-f">Text.Length</span>([Base64]) / TamanhoPedaco), <span class="t-f">Int64.Type</span>),
+    ComPedacos = <span class="t-f">Table.AddColumn</span>(ComTotal, <span class="t-s">"Pedacos"</span>, <span class="t-k">each</span> <span class="t-f">List.Transform</span>(<span class="t-f">List.Numbers</span>(<span class="t-n">0</span>, [Total de pedaços]), (i) =&gt; [Ordem = i + <span class="t-n">1</span>, Trecho = <span class="t-f">Text.Middle</span>([Base64], i * TamanhoPedaco, TamanhoPedaco)]), <span class="t-k">type</span> list),
+    Expandida = <span class="t-f">Table.ExpandListColumn</span>(ComPedacos, <span class="t-s">"Pedacos"</span>),
+    Pedacos = <span class="t-f">Table.ExpandRecordColumn</span>(Expandida, <span class="t-s">"Pedacos"</span>, {<span class="t-s">"Ordem"</span>, <span class="t-s">"Trecho"</span>}, {<span class="t-s">"Ordem"</span>, <span class="t-s">"Trecho"</span>}),
+    Final = <span class="t-f">Table.SelectColumns</span>(Pedacos, {<span class="t-s">"Contrato"</span>, <span class="t-s">"Nome do arquivo"</span>, <span class="t-s">"Pasta"</span>, <span class="t-s">"Ordem"</span>, <span class="t-s">"Trecho"</span>, <span class="t-s">"Total de pedaços"</span>})
+<span class="t-k">in</span>
+    Final
+</code></pre>
+    </div>
+    <p class="note"><a href="https://github.com/DevEduNunes/PDFViwerBI/blob/main/powerquery/PDFs_Partes.pq" data-en="View the file on GitHub">Ver o arquivo no GitHub</a></p>
+
+    <h3 data-en="What each part does">O que cada parte faz</h3>
+    <dl class="blocks">
+      <div><dt><b data-en="Settings">Ajustes</b> <span><code>CaminhoPDFs</code> · <code>TamanhoPedaco</code></span></dt><dd data-en="The PDF folder and the size of each chunk. Keep 30,000: a Power BI cell takes at most 32,766 characters.">A pasta dos PDFs e o tamanho de cada pedaço. Deixe 30.000: a célula do Power BI aceita no máximo 32.766 caracteres.</dd></div>
+      <div><dt><b data-en="Read the folder">Ler a pasta</b> <span><code>Origem</code> → <code>Renomeadas</code></span></dt><dd data-en="Lists the files in the folder and subfolders, keeps only the .pdf ones, with path, name and content.">Lista os arquivos da pasta e das subpastas, fica só com os .pdf e com o caminho, o nome e o conteúdo.</dd></div>
+      <div><dt><b data-en="Identify">Identificar</b> <span><code>ComPasta</code> · <code>ComContrato</code></span></dt><dd data-en="Keeps the folder name of each file and builds the contract name: the file name without &quot;.pdf&quot;.">Guarda o nome da pasta de cada arquivo e cria o nome do contrato: o nome do arquivo sem ".pdf".</dd></div>
+      <div><dt><b data-en="Turn into text and count">Virar texto e contar</b> <span><code>ComBase64</code> · <code>ComTotal</code></span></dt><dd data-en="Converts the PDF into base64 text and works out how many chunks it will have.">Converte o PDF em texto base64 e calcula quantos pedaços ele vai ter.</dd></div>
+      <div><dt><b data-en="Cut into rows">Cortar em linhas</b> <span><code>ComPedacos</code> → <code>Final</code></span></dt><dd data-en="Cuts the text, creates one row per chunk, numbered in Ordem, and keeps only the final columns.">Corta o texto, cria uma linha por pedaço, numerada em Ordem, e deixa só as colunas finais.</dd></div>
+    </dl>
+
+    <h3 data-en="Where each column goes">Onde cada coluna entra</h3>
+    <table class="map">
+      <thead><tr><th scope="col" data-en="Column">Coluna</th><th scope="col" data-en="Visual field">Campo do visual</th></tr></thead>
+      <tbody>
+        <tr><td><code>Trecho</code></td><td data-en="Pedaço do PDF (base64)">Pedaço do PDF (base64)</td></tr>
+        <tr><td><code>Ordem</code></td><td data-en="Ordem do pedaço">Ordem do pedaço</td></tr>
+        <tr><td><code>Total de pedaços</code></td><td data-en="Total de pedaços">Total de pedaços</td></tr>
+        <tr><td><code>Nome do arquivo</code></td><td data-en="Nome do arquivo (opcional)">Nome do arquivo (opcional)</td></tr>
+        <tr><td><code>Contrato</code></td><td data-en="Not a visual field: use it in the slicer">Não vai no visual: use no segmentador</td></tr>
+        <tr><td><code>Pasta</code></td><td data-en="Not a visual field: optional filter">Não vai no visual: filtro opcional</td></tr>
+      </tbody>
+    </table>
+    <p class="tip" data-en="Use different file names, even across subfolders: the visual joins chunks by name. If chunks are missing or extra, it shows a warning instead of opening the PDF.">Use nomes de arquivo diferentes, mesmo em subpastas: o visual junta os pedaços pelo nome. Se faltar ou sobrar pedaço, ele mostra um aviso em vez de abrir o PDF.</p>
+  </div>
+</section>
+
+<section class="wrap">
+  <h2 data-en="The essentials">O essencial</h2>
+  <ul class="feats">
+    <li><h3 data-en="Full reading">Leitura completa</h3><p data-en="All pages in sequence, text search, zoom, and it returns to the last page you viewed.">Todas as páginas em sequência, busca no texto, zoom e volta à última página vista.</p></li>
+    <li><h3 data-en="Nothing leaves the report">Nada sai do relatório</h3><p data-en="No network calls and no telemetry. The PDF reader ships with the visual.">Sem chamadas de rede e sem telemetria. O leitor de PDF vem junto com o visual.</p></li>
+    <li><h3 data-en="Actually free">Grátis de verdade</h3><p data-en="MIT license: no fees and no per-user pricing.">Licença MIT: sem taxa e sem cobrança por usuário.</p></li>
+  </ul>
+  <div class="more">
+    <details><summary data-en="Limits and security">Limites e segurança</summary><ul>
+      <li data-en="Password-protected PDFs are not opened, and files with hundreds of pages take a while to appear.">PDFs com senha não são abertos, e os com centenas de páginas demoram a aparecer.</li>
+      <li data-en="Search finds nothing in scanned PDFs, which have no text.">A busca não encontra nada em PDFs escaneados, que não têm texto.</li>
+      <li data-en="The visual's buttons and messages are in Portuguese.">Os botões e mensagens do visual são em português.</li>
+      <li data-en="The Export PDF button is hidden by default and needs the admin to allow downloads from custom visuals.">O botão Exportar PDF vem oculto e depende de o administrador permitir downloads de visuais personalizados.</li>
+      <li data-en="PDF content is only drawn on screen, never executed.">O conteúdo do PDF é só desenhado na tela, nunca executado.</li>
+    </ul></details>
+  </div>
+</section>
 </main>
 
+<footer>
+  <div class="wrap">
+    <span>© DevEduNunes and contributors · MIT</span>
+    <span><a href="https://github.com/DevEduNunes/PDFViwerBI">GitHub</a><a href="https://github.com/DevEduNunes/PDFViwerBI/issues" data-en="Report a problem">Relatar um problema</a><a href="https://eduardonunes.dev">eduardonunes.dev</a></span>
+  </div>
+</footer>
+
+<script src="videos/cues.js"></script>
 <script>
 (() => {
-  // Idioma: o texto em português fica no HTML; o inglês fica em data-en.
-  const botao = document.getElementById('lang');
-  const salvo = (() => { try { return localStorage.getItem('idioma'); } catch (e) { return null; } })();
-  document.querySelectorAll('[data-en]').forEach(el => { if (!el.dataset.ptOriginal) el.dataset.ptOriginal = el.innerHTML; });
-  function aplicar(lang) {
-    document.documentElement.lang = lang === 'en' ? 'en' : 'pt-BR';
-    document.querySelectorAll('[data-en]').forEach(el => {
-      el.innerHTML = lang === 'en' ? el.dataset.en : (el.dataset.ptOriginal ?? el.innerHTML);
-    });
-    document.querySelectorAll('[data-en-alt]').forEach(el => {
-      el.alt = lang === 'en' ? el.dataset.enAlt : el.dataset.ptAlt;
-    });
-    document.querySelectorAll('img[data-en-src]').forEach(el => {
-      el.src = lang === 'en' ? el.dataset.enSrc : el.dataset.ptSrc;
-    });
-    botao.textContent = lang === 'en' ? 'PT' : 'EN';
+  // Vídeos: fazem parte da página. Sem JavaScript ficam com os controles do navegador.
+  const videos = [...document.querySelectorAll('video.demo')];
+  const estreito = matchMedia('(max-width:600px)'), calmo = matchMedia('(prefers-reduced-motion:reduce)');
+  const estado = new Map(videos.map(v => [v, { visivel: false, escolha: null, nome: '' }]));
+  const botaoDe = v => v.parentElement.querySelector('.pp');
+  function legenda(v) {
+    const cues = (window.CUES || {})[estado.get(v).nome] || [];
+    let texto = cues.length ? cues[0][1] : '';
+    for (const [t, frase] of cues) { if (t > v.currentTime + .1) break; texto = frase; }
+    const alvo = v.parentElement.querySelector('.cap');
+    if (alvo.textContent !== texto) alvo.textContent = texto;
+  }
+  function rotulo(v) {
+    const b = botaoDe(v), en = document.documentElement.lang === 'en';
+    b.classList.toggle('paused', v.paused);
+    b.setAttribute('aria-label', v.paused ? (en ? 'Play' : 'Reproduzir') : (en ? 'Pause' : 'Pausar'));
+  }
+  function ajustar(v) {
+    const e = estado.get(v), quer = e.escolha ? e.escolha === 'tocar' : !calmo.matches;
+    if (e.visivel && !v.parentElement.hidden && quer) v.play().catch(() => rotulo(v)); else v.pause();
+  }
+  function carregar(v) {
+    const e = estado.get(v), lang = document.documentElement.lang === 'en' ? 'en' : 'pt';
+    const nome = v.dataset.video.split('/').pop() + '.' + lang + (estreito.matches ? '.tall' : '');
+    if (nome !== e.nome) {
+      e.nome = nome;
+      v.poster = 'videos/' + nome + '.jpg';
+      v.src = 'videos/' + nome + '.mp4';
+      ajustar(v);
+    }
+    legenda(v); rotulo(v);
+  }
+  function alternar(v) { estado.get(v).escolha = v.paused ? 'tocar' : 'pausar'; if (v.paused) v.play().catch(() => {}); else v.pause(); }
+  const olho = new IntersectionObserver(entradas => entradas.forEach(x => {
+    estado.get(x.target).visivel = x.intersectionRatio >= .4;
+    ajustar(x.target);
+  }), { threshold: [0, .4] });
+  videos.forEach(v => {
+    v.controls = false; v.muted = true; botaoDe(v).hidden = false;
+    v.addEventListener('click', () => alternar(v));
+    botaoDe(v).addEventListener('click', () => alternar(v));
+    ['play', 'pause'].forEach(n => v.addEventListener(n, () => rotulo(v)));
+    ['timeupdate', 'seeked'].forEach(n => v.addEventListener(n, () => legenda(v)));
+    olho.observe(v);
+  });
+  estreito.addEventListener('change', () => videos.forEach(carregar));
+  calmo.addEventListener('change', () => videos.forEach(ajustar));
+
+  // Idioma: o português está no HTML; o inglês fica em data-en.
+  const $$ = s => [...document.querySelectorAll(s)];
+  const botao = document.getElementById('lang'), lista = document.querySelector('[role=tablist]');
+  const desc = document.querySelector('meta[name="description"]');
+  const pt = new Map($$('[data-en]').map(el => [el, el.innerHTML]));
+  const meta = {
+    pt: { titulo: document.title, desc: desc.content, lista: 'Como usar', botao: 'Switch to English' },
+    en: { titulo: 'PDF Viewer for Power BI: free visual that shows PDFs inside your report', desc: 'Free, open-source Power BI custom visual that shows the PDF of each record inside the report. No data leaves it.', lista: lista.dataset.enLabel, botao: 'Mudar para português' }
+  };
+  function idioma(lang) {
+    const en = lang === 'en';
+    document.documentElement.lang = en ? 'en' : 'pt-BR';
+    document.title = meta[lang].titulo;
+    desc.content = meta[lang].desc;
+    lista.setAttribute('aria-label', meta[lang].lista);
+    pt.forEach((original, el) => { el.innerHTML = en ? el.dataset.en : original; });
+    $$('[data-en-alt]').forEach(el => { el.dataset.ptAlt ??= el.alt; el.alt = en ? el.dataset.enAlt : el.dataset.ptAlt; });
+    $$('[data-en-aria]').forEach(el => { el.dataset.ptAria ??= el.getAttribute('aria-label'); el.setAttribute('aria-label', en ? el.dataset.enAria : el.dataset.ptAria); });
+    videos.forEach(carregar);
+    const c = document.getElementById('copiar'); if (c) c.textContent = en ? 'Copy' : 'Copiar';
+    botao.textContent = en ? 'PT' : 'EN';
+    botao.setAttribute('aria-label', meta[lang].botao);
     try { localStorage.setItem('idioma', lang); } catch (e) {}
   }
-  botao.addEventListener('click', () => aplicar(document.documentElement.lang === 'en' ? 'pt' : 'en'));
-  if (salvo === 'en') aplicar('en');
+  botao.addEventListener('click', () => idioma(document.documentElement.lang === 'en' ? 'pt' : 'en'));
+  try { if (localStorage.getItem('idioma') === 'en') idioma('en'); } catch (e) {}
 
-  // Animação de entrada das seções e destaque do índice lateral.
-  const secoes = document.querySelectorAll('section');
-  const io = new IntersectionObserver(entradas => {
-    entradas.forEach(e => {
-      if (e.isIntersecting) {
-        e.target.classList.add('in');
-        document.querySelectorAll('.index a').forEach(a => a.classList.toggle('on', a.getAttribute('href') === '#' + e.target.id));
-      }
+  // Copiar a consulta: o texto do bloco é idêntico ao arquivo do repositório.
+  const copiar = document.getElementById('copiar'), codigo = document.getElementById('pq');
+  const falar = (pt, en) => { copiar.textContent = document.documentElement.lang === 'en' ? en : pt; };
+  copiar.hidden = false;
+  falar('Copiar', 'Copy');
+  copiar.addEventListener('click', async () => {
+    try { await navigator.clipboard.writeText(codigo.textContent); falar('Copiado', 'Copied'); }
+    catch (e) { getSelection().selectAllChildren(codigo); falar('Selecionado: use Ctrl+C', 'Selected: press Ctrl+C'); }
+    setTimeout(() => falar('Copiar', 'Copy'), 2500);
+  });
+
+  // Abas (sem JavaScript os três vídeos aparecem um abaixo do outro).
+  const abas = $$('[role=tab]'), paineis = $$('[role=tabpanel]');
+  function abrir(n) {
+    abas.forEach((a, i) => { a.setAttribute('aria-selected', i === n); a.tabIndex = i === n ? 0 : -1; });
+    paineis.forEach((p, i) => { p.hidden = i !== n; });
+    videos.forEach(ajustar);
+  }
+  abas.forEach((a, i) => {
+    a.addEventListener('click', () => abrir(i));
+    a.addEventListener('keydown', e => {
+      const n = { ArrowRight: i + 1, ArrowLeft: i - 1, Home: 0, End: abas.length - 1 }[e.key];
+      if (n === undefined) return;
+      e.preventDefault();
+      const alvo = (n + abas.length) % abas.length;
+      abrir(alvo); abas[alvo].focus();
     });
-  }, { threshold: 0.35 });
-  secoes.forEach(s => io.observe(s));
+  });
+  abrir(0);
+  videos.forEach(carregar);
 })();
 </script>
 </body>
